@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from handmode.core import autostart
 from handmode.core.config import Config
 from handmode.core.contracts import GestureEvent
 from handmode.ui import theme
@@ -35,7 +36,7 @@ HANDLE_W = 40
 HANDLE_H = 120
 HANDLE_CLOSED = "✋\n\n‹"  # click to open
 HANDLE_OPEN = "✋\n\n›"  # click to close
-HEIGHT = 720
+HEIGHT = 800
 
 # Click methods that are wired up (tap landed in PR #8).
 AVAILABLE_CLICK_METHODS = {"pinch", "tap", "both"}
@@ -165,6 +166,16 @@ class Sidebar(QWidget):
         v.addWidget(self.osk_box)
         v.addWidget(self.hand_box)
         v.addWidget(self.typing_box)
+        self.lefty_box = Switch("Left-handed")
+        self.lefty_box.setToolTip("With two hands in view, your left hand moves the cursor")
+        self.lefty_box.toggled.connect(
+            lambda on: self.cfg.set("handedness", "left" if on else "right")
+        )
+        self.autostart_box = Switch("Start with Windows")
+        self.autostart_box.setChecked(autostart.is_enabled())
+        self.autostart_box.toggled.connect(autostart.set_enabled)
+        v.addWidget(self.lefty_box)
+        v.addWidget(self.autostart_box)
 
         v.addStretch(1)
         for text, fn in (
@@ -245,6 +256,9 @@ class Sidebar(QWidget):
             box.blockSignals(True)
             box.setChecked(bool(self.cfg.get(key)))
             box.blockSignals(False)
+        self.lefty_box.blockSignals(True)
+        self.lefty_box.setChecked(self.cfg.get("handedness", "right") == "left")
+        self.lefty_box.blockSignals(False)
         if not on:
             self.mode_label.setText("Mode: Off")
 
