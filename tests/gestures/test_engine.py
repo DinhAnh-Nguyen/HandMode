@@ -65,7 +65,10 @@ def test_pinch_clicks_with_frozen_cursor() -> None:
 def test_losing_hand_mid_pinch_releases_button() -> None:
     hands = [[make_hand((0.5, 0.5), "point")] for _ in range(5)]
     hands += [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(2)]
-    hands += [[] for _ in range(2)]
+    hands += [[] for _ in range(2)]  # a 2-frame dropout must NOT cut the click
+    _, events = run(frames_of(hands))
+    assert names(events).count("click.up") == 0
+    hands += [[] for _ in range(12)]  # gone for 400 ms: released
     _, events = run(frames_of(hands))
     assert names(events).count("click.up") == 1
 
@@ -193,6 +196,73 @@ def test_tap_fixture_from_bootstrap() -> None:
     assert "click.down" in names(events) and "click.up" in names(events)
 
 
+# --- live-stability regressions (bugs seen in the first live run) -----------------
+
+
+def _bent_pinch(center=(0.5, 0.5)) -> Hand:
+    """A real pinch: index bent toward the thumb, other fingers curled."""
+    pts = hand_landmarks(center, 0.12, (False, True, False, False, False))
+    s, (cx, cy) = 0.12, center
+    mcp = (0.30, -1.0)  # index knuckle in palm units (see vision/synth.py)
+    bent = [(0.12, -0.35), (0.20, -0.55), (0.22, -0.62)]  # pip, dip, tip curl forward
+    for i, (dx, dy) in zip((6, 7, 8), bent, strict=True):
+        pts[i] = (cx + (mcp[0] + dx) * s, cy + (mcp[1] + dy) * s, 0.0)
+    tip = pts[8]
+    pts[4] = (tip[0] + 0.004, tip[1] + 0.004, 0.0)
+    return Hand(pts, "Right", 0.95)
+
+
+def test_real_pinch_with_bent_index_is_a_click_not_a_fist() -> None:
+    fx = FeatureExtractor()
+    assert not fx(_bent_pinch(), 0.0).is_fist
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(8)]
+    hands += [[_bent_pinch()] for _ in range(6)]
+    hands += [[make_hand((0.5, 0.5), "point")] for _ in range(4)]
+    engine, events = run(frames_of(hands))
+    n = names(events)
+    assert "scroll" not in n and engine.modes.mode is Mode.POINTER
+    assert n.count("click.down") == 1 and n.count("click.up") == 1
+
+
+def test_one_bad_frame_does_not_flip_mode() -> None:
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(5)]
+    hands += [[make_hand((0.5, 0.5), "fist")]]  # single misread frame
+    hands += [[make_hand((0.5, 0.5), "point")] for _ in range(5)]
+    _, events = run(frames_of(hands))
+    modes = [e.data["new"] for e in events if e.name == "mode.changed"]
+    assert modes == ["POINTER"]
+    assert "scroll" not in names(events)
+
+
+def test_held_fist_still_scrolls() -> None:
+    hands = [[make_hand((0.5, 0.4 + i * 0.01), "fist")] for i in range(20)]
+    engine, events = run(frames_of(hands))
+    assert engine.modes.mode is Mode.SCROLL and "scroll" in names(events)
+
+
+def test_single_hand_works_whatever_mediapipe_calls_it() -> None:
+    hands = [[make_hand((0.3 + i * 0.01, 0.5), "point", handedness="Left")] for i in range(5)]
+    engine, events = run(frames_of(hands))
+    assert engine.modes.mode is Mode.POINTER and "cursor.move" in names(events)
+
+
+def test_phantom_second_hand_on_top_does_not_zoom() -> None:
+    hands = [
+        [make_hand((0.5, 0.5), "open"), make_hand((0.52, 0.5), "open", handedness="Left")]
+        for _ in range(15)
+    ]
+    engine, _ = run(frames_of(hands))
+    assert engine.modes.mode is not Mode.ZOOM
+
+
+def test_brief_rock_on_flash_does_not_toggle_keyboard() -> None:
+    rock = Hand(hand_landmarks((0.5, 0.5), 0.12, (False, True, False, False, True)), "Right", 0.95)
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(3)] + [[rock] for _ in range(4)]
+    hands += [[make_hand((0.5, 0.5), "point")] for _ in range(5)]
+    _, events = run(frames_of(hands))
+    assert "keyboard.toggle" not in names(events)
+
+
 def _side_thumb(direction: int, x: float = 0.5) -> Hand:
     """Thumb out horizontally (direction +1 right / -1 left), other fingers curled."""
     base = make_hand((x, 0.5), "thumb")
@@ -210,7 +280,7 @@ def test_thumb_right_scrubs_right_at_once_and_ramps() -> None:
     engine, events = run(frames_of(hands))
     assert engine.modes.mode is Mode.SCRUB
     scrubs = [e for e in events if e.name == "scrub"]
-    assert scrubs[0].t == 0.0  # no delay on the first step
+    assert scrubs[0].t <= 0.2  # first step right after the 150 ms mode debounce
     assert all(e.data["direction"] == 1 for e in scrubs)
     assert scrubs[-1].data["rate_hz"] > scrubs[0].data["rate_hz"]
     # 2 to 10 Hz ramp over 2 s, then 10 Hz: roughly 12 + 10 steps in 3 s

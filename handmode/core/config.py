@@ -17,8 +17,8 @@ from typing import Any
 DEFAULTS: dict[str, Any] = {
     "enabled": True,
     "click_method": "pinch",  # "pinch" | "tap" | "both"
-    "pinch_down": 0.25,
-    "pinch_up": 0.40,
+    "pinch_down": 0.32,
+    "pinch_up": 0.45,
     "click_freeze_ms": 120,
     "tap_scale_jump": 0.12,
     "tap_window_ms": 250,
@@ -57,6 +57,10 @@ DEFAULTS: dict[str, Any] = {
     "show_hand": True,
     "hand_opacity": 0.55,
     "hand_scale": 0.45,
+    # mode debounce (core/state.py): stops one bad camera frame flipping the mode
+    "mode_switch_ms": 100,
+    "mode_enter_ms": 150,
+    "hand_lost_ms": 300,
 }
 
 

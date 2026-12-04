@@ -21,7 +21,7 @@ class GestureEngine:
     def __init__(self, cfg: Any, publish: Callable[[GestureEvent], None]) -> None:
         self.cfg = cfg
         self.publish = publish
-        self.modes = ModeMachine()
+        self.modes = ModeMachine(cfg)
         mc, beta = cfg.get("one_euro_min_cutoff", 1.0), cfg.get("one_euro_beta", 0.01)
         self._fx = {"Right": FeatureExtractor(mc, beta), "Left": FeatureExtractor(mc, beta)}
         self.pointer = PointerClick(cfg)
@@ -33,11 +33,21 @@ class GestureEngine:
         self.snap = SwipeSnap(cfg)
         self._hands: dict[str, Hand] = {}
 
+    def _assign_sides(self, frame: HandFrame) -> dict[str, Hand]:
+        """Which hand is which. MediaPipe's Left/Right label flips often on a webcam,
+        so: one hand in view is always the main hand; with two, the one further to
+        the user's right (larger x, image is mirrored) is "Right"."""
+        main = "Left" if self.cfg.get("handedness", "right") == "left" else "Right"
+        hands = sorted(frame.hands, key=lambda h: h.score, reverse=True)[:2]
+        if not hands:
+            return {}
+        if len(hands) == 1:
+            return {main: hands[0]}
+        a, b = sorted(hands, key=lambda h: h.landmarks[0][0])
+        return {"Left": a, "Right": b}
+
     def _features(self, frame: HandFrame) -> dict[str, HandFeatures]:
-        by_side: dict[str, Hand] = {}
-        for hand in frame.hands:  # keep the most confident hand per side
-            if hand.handedness not in by_side or hand.score > by_side[hand.handedness].score:
-                by_side[hand.handedness] = hand
+        by_side = self._assign_sides(frame)
         self._hands = by_side
         out: dict[str, HandFeatures] = {}
         for side, fx in self._fx.items():

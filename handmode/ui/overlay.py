@@ -10,7 +10,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
@@ -56,6 +56,7 @@ class Overlay(QWidget):
         self.pressed_at = 0.0
         self.ghost = GhostHand(bridge.cfg)
         self._last_tick = time.monotonic()
+        self._last_dirty = QRect()
         self.ripples: list[Ripple] = []
         self.closing: dict | None = None
         self.closing_started = 0.0
@@ -113,7 +114,7 @@ class Overlay(QWidget):
                 )
             else:
                 self.hover_rect = None
-        self.update()
+        # no repaint here: _tick repaints only the areas that changed, max 60 Hz
 
     def _tick(self) -> None:
         now = time.monotonic()
@@ -130,7 +131,28 @@ class Overlay(QWidget):
             self.closing = None  # safety: never leave the banner stuck
         if self.cursor and now - self.cursor_seen > 0.5:
             self.cursor = None
-        self.update()
+        dirty = self._content_rect(now)
+        region = dirty.united(self._last_dirty)
+        if not region.isEmpty():
+            self.update(region)  # partial repaint: full-screen redraws were the slowdown
+        self._last_dirty = dirty
+
+    def _content_rect(self, now: float) -> QRect:
+        """Everything currently drawn, so we repaint just that (plus what was there)."""
+        w, h = self.width(), self.height()
+        r = QRect()
+        if self.cursor is not None:
+            r = r.united(QRect(int(self.cursor[0]) - 24, int(self.cursor[1]) - 24, 48, 48))
+        for rp in self.ripples:
+            r = r.united(QRect(int(rp.x) - 44, int(rp.y) - 44, 88, 88))
+        r = r.united(self.ghost.bounds(w, h, self.mode, self.cursor))
+        if self.hover_rect is not None:
+            r = r.united(self.hover_rect.toAlignedRect().adjusted(-10, -10, 10, 10))
+        if now < self.badge_until:
+            r = r.united(QRect(w // 2 - 260, 16, 520, 56))
+        if self.closing is not None:
+            r = r.united(QRect(w // 2 - 450, int(h * 0.42) - 10, 900, 80))
+        return r
 
     # painting ----------------------------------------------------------
     def paintEvent(self, _event) -> None:  # noqa: N802 (Qt name)
