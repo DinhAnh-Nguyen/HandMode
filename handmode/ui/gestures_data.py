@@ -55,6 +55,13 @@ GESTURES: list[GestureInfo] = [
         motion="follow",
     ),
     GestureInfo(
+        "Typing helper",
+        "Pinch on any text box",
+        "A bubble offers the touch Keyboard or Voice typing (Win+H) right next to it",
+        2,
+        pose="pinch",
+    ),
+    GestureInfo(
         "Tap click",
         "Push your pointing finger toward the screen and back, like tapping a touchscreen",
         "Left click. Pick Pinch, Tap or Both in the sidebar",
@@ -71,8 +78,8 @@ GESTURES: list[GestureInfo] = [
     ),
     GestureInfo(
         "Scroll",
-        "Thumbs up to scroll up, thumbs down to scroll down (other fingers folded)",
-        "Scrolls the page. Keeps going while you hold it, and speeds up",
+        "Thumbs up to scroll up, thumbs down to scroll down (either hand, fingers folded)",
+        "Scrolls while held and speeds up. Both thumbs the same way = twice as fast",
         1,
         pose="thumbs_up",
         motion="updown",

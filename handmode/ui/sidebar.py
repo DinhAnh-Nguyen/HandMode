@@ -34,7 +34,7 @@ HANDLE_W = 40
 HANDLE_H = 120
 HANDLE_CLOSED = "✋\n\n‹"  # click to open
 HANDLE_OPEN = "✋\n\n›"  # click to close
-HEIGHT = 570
+HEIGHT = 620
 
 # Click methods that are wired up (tap landed in PR #8).
 AVAILABLE_CLICK_METHODS = {"pinch", "tap", "both"}
@@ -152,12 +152,16 @@ class Sidebar(QWidget):
         self.punch_box.toggled.connect(lambda on: self.cfg.set("punch_close_enabled", on))
         self.osk_box = Switch("Rock on = keyboard")
         self.osk_box.toggled.connect(lambda on: self.cfg.set("rock_on_keyboard_enabled", on))
+        self.typing_box = Switch("Typing helper")
+        self.typing_box.setToolTip("Offer Keyboard / Voice when a text box gets focus")
+        self.typing_box.toggled.connect(self._set_typing)
         self.hand_box = Switch("Show my hand")
         self.hand_box.setToolTip("Draw what the camera sees, so you can check your gesture")
         self.hand_box.toggled.connect(lambda on: self.cfg.set("show_hand", on))
         v.addWidget(self.punch_box)
         v.addWidget(self.osk_box)
         v.addWidget(self.hand_box)
+        v.addWidget(self.typing_box)
 
         v.addStretch(1)
         for text, fn in (
@@ -198,6 +202,10 @@ class Sidebar(QWidget):
         y = area.top() + (area.height() - HEIGHT) // 2
         return QRect(x, y, HANDLE_W + PANEL_W, HEIGHT)
 
+    def _set_typing(self, on: bool) -> None:
+        self.cfg.set("keyboard_prompt_enabled", on)
+        self.cfg.set("voice_typing_enabled", on)
+
     def collapse(self) -> None:
         if self.expanded:
             self.toggle_expanded()
@@ -227,6 +235,7 @@ class Sidebar(QWidget):
             (self.punch_box, "punch_close_enabled"),
             (self.osk_box, "rock_on_keyboard_enabled"),
             (self.hand_box, "show_hand"),
+            (self.typing_box, "keyboard_prompt_enabled"),
         ):
             box.blockSignals(True)
             box.setChecked(bool(self.cfg.get(key)))

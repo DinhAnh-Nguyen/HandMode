@@ -36,6 +36,7 @@ DEFAULTS: dict[str, Any] = {
     "sleep_after_ms": 2000,
     "keyboard_prompt_enabled": True,
     "voice_typing_enabled": True,
+    "typing_prompt_window_s": 2.0,
     "punch_close_enabled": False,
     "camera_index": 0,
     "handedness": "right",

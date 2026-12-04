@@ -7,6 +7,7 @@ Event payloads follow AGENTS.md section 5. Units:
 - zoom.delta: wheel units, positive = zoom in.
 - scrub: one arrow key per event (the recognizer emits events at rate_hz).
 - keyboard.toggle: shows / hides the Windows touch keyboard.
+- voice.toggle: starts / stops Windows voice typing (Win+H).
 - hover.rect {x, y, w, h} (physical px, from uia/hover.py): magnetic snap target.
 """
 
@@ -130,6 +131,7 @@ class Dispatcher:
             "close.undo": self._on_undo,
             "snap": self._on_snap,
             "keyboard.toggle": self._on_keyboard,
+            "voice.toggle": self._on_voice,
             "custom": self._on_custom,
             "hover.rect": self._on_hover,
         }
@@ -252,8 +254,13 @@ class Dispatcher:
             self.backend.keys(combo)
 
     def _on_keyboard(self, e: GestureEvent) -> None:
-        if self.cfg.get("rock_on_keyboard_enabled", True):
-            self.osk.toggle()
+        # rock_on_keyboard_enabled gates the gesture (in gestures/rock_on.py); the
+        # typing bubble's Keyboard button must always work, so no gate here.
+        self.osk.toggle()
+
+    def _on_voice(self, e: GestureEvent) -> None:
+        if self.cfg.get("voice_typing_enabled", True):
+            self.backend.keys("win+h")  # Windows voice typing (starts / stops)
 
     def _on_custom(self, e: GestureEvent) -> None:
         action = e.data.get("action")

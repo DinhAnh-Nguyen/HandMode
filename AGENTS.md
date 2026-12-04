@@ -185,7 +185,8 @@ class DepthProvider(Protocol):
 | `close.pending` / `close.cancel` / `close.confirm` | `{target: "tab"\|"window"}` | punch |
 | `snap` | `{direction: "left"\|"right"\|"up"\|"down"}` | snap |
 | `mode.changed` | `{old, new}` | ModeMachine |
-| `text.focus` / `text.blur` | `{rect}` | uia/focus |
+| `text.focus` / `text.blur` | `{rect: [x, y, w, h]}` physical px / `{}` | uia/focus |
+| `voice.toggle` | `{}` | typing bubble (Voice button) -> dispatcher presses `win+h` |
 | `custom` | `{gesture_id, action}` | custom (Part 3) |
 | `keyboard.toggle` | `{}` | rock_on (index + pinky up) |
 | `hand.frame` | `{hands: [{landmarks: [[x, y], ...21], handedness}]}` raw normalized + mirrored (not mapped to the screen); `hands: []` when none. Max 30/s | gestures engine (every processed frame) |
@@ -271,13 +272,13 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS2 Gestures | pointer recognizer + cursor mapping with edge margin (use center 70% of frame) | DinhAnh-Nguyen (Claude B) | done |
 | WS2 | pinch click with hysteresis, freeze, drag, debounce | DinhAnh-Nguyen (Claude B) | done |
 | WS2 | tap click via palm scale (touchscreen-style) | DinhAnh-Nguyen (Claude B) | done |
-| WS2 | fist scroll | DinhAnh-Nguyen (Claude B) | done |
+| WS2 | fist scroll | DinhAnh-Nguyen (Claude B) | replaced by thumbs up/down scroll, either hand (Claude A, #19) |
 | WS3 Actions | `SendInput` backend, dispatcher, keymap parser (`"ctrl+w"`) | wasim822 (Claude A) | done |
-| WS3 | (stretch) UIA hover highlight data -> overlay | wasim822 (Claude A) | claimed |
+| WS3 | (stretch) UIA hover highlight data -> overlay | wasim822 (Claude A) | done (#9) |
 | WS4 UI | sidebar: enable toggle, click method switch (pinch/tap/both), Help, Settings | wasim822 (Claude A) | done |
 | WS4 | overlay: mode badge + click feedback dot (+ highlight rect when WS3 ready) | wasim822 (Claude A) | done |
 | WS4 | help page listing all gestures (generated from section 8 data) | wasim822 (Claude A) | done |
-| All | integration run + demo script | DinhAnh-Nguyen (Claude B) | done (live tuning pending) |
+| All | integration run + demo script | DinhAnh-Nguyen (Claude B) | done; live tuning from real recordings assigned to Claude B |
 
 **Part 1 integration order:** WS1 contracts -> (WS2, WS3, WS4 in parallel on mocks)
 -> WS1 real tracker -> wire in `__main__.py` -> tune thresholds live.
@@ -291,22 +292,22 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS2 | two-hand zoom | DinhAnh-Nguyen (Claude B) | done |
 | WS2 | punch close with countdown + cancel, double punch, undo close | DinhAnh-Nguyen (Claude B) | in review (undo close added) |
 | WS2 | swipe-to-snap windows | DinhAnh-Nguyen (Claude B) | in review |
-| WS3 | UIA hover highlight + magnetic snap to button center | | todo |
-| WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | | todo |
-| WS4 | keyboard/voice bubble near the focused text box | | todo |
-| WS4 | close countdown overlay | | todo |
+| WS3 | UIA hover highlight + magnetic snap to button center | wasim822 (Claude A) | done (#9) |
+| WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | wasim822 (Claude A) | in review |
+| WS4 | keyboard/voice bubble near the focused text box | wasim822 (Claude A) | in review |
+| WS4 | close countdown overlay | wasim822 (Claude A) | done (#5) |
 | WS4 | **Click A/B test mode**: targets pop up, log time + misses per click method, results chart | | todo |
-| WS4 | settings panel for every threshold, with live preview | | todo |
+| WS4 | settings panel for every threshold, with live preview | wasim822 (Claude A) | done (#5, live apply) |
 
 ### PART 3: Custom gestures, real depth, polish
 
 | WS | Task | Owner | Status |
 |---|---|---|---|
 | WS1 | DepthProvider plugins: Intel RealSense / OAK-D; optional monocular depth model | | todo |
-| WS1 | calibration wizard (hand size, reach, camera position) | | todo |
-| WS2 | custom gesture engine: record 5 to 10 samples, normalize landmarks, kNN classifier; static poses and short motions | | todo |
-| WS3 | action types for custom gestures: key combo, launch app, text snippet, macro | | todo |
-| WS4 | **Keybinds tab**: record gesture, pick action, test, enable/disable, import/export | | todo |
+| WS1 | calibration wizard (hand size, reach, camera position) | DinhAnh-Nguyen (Claude B) | assigned |
+| WS2 | custom gesture engine: record 5 to 10 samples, normalize landmarks, kNN classifier; static poses and short motions | DinhAnh-Nguyen (Claude B) | assigned (interface in #2) |
+| WS3 | action types for custom gestures: key combo, launch app, text snippet, macro | wasim822 (Claude A) | next |
+| WS4 | **Keybinds tab**: record gesture, pick action, test, enable/disable, import/export | wasim822 (Claude A) | next |
 | WS4 | per-app profiles (different bindings for browser, video player, etc.) | | todo |
 | All | left-handed mode, multi-monitor, installer (PyInstaller), auto start | | todo |
 
@@ -323,6 +324,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 - v3: added `close.undo` event (undo close = reopen tab). Proposed in PR #9.
 - v4: added `hand.frame` event so the overlay can draw the tracked hand (setting `show_hand`). Proposed in PR #11.
 
+- v5: added `voice.toggle` (typing bubble Voice button); `text.focus` rect is `[x, y, w, h]` in physical px. Claude A, lead.
 ---
 
 ## 11. Settings schema (v1)

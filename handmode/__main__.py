@@ -20,6 +20,7 @@ from handmode.core.config import config
 from handmode.core.contracts import GestureEvent, HandFrame
 from handmode.core.hotkey import start_panic_hotkey
 from handmode.gestures.engine import GestureEngine
+from handmode.uia.focus import start_focus
 from handmode.uia.hover import start_hover
 
 
@@ -82,6 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     set_dpi_aware()
     config.load()
     hover = start_hover(bus, config, default_screen)  # noqa: F841 - keep alive
+    focus = start_focus(bus, config)  # noqa: F841 - typing bubble (Part 2)
     combo = str(config.get("panic_hotkey", "ctrl+alt+g"))
 
     def panic() -> None:

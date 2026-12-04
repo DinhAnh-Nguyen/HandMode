@@ -22,7 +22,7 @@ Use a well-lit room with the webcam at face height, and keep your hand 40 to 70 
 | Index finger up, move it | Move the cursor (the middle 70% of the camera view covers the whole screen) |
 | Pinch thumb + index | Left click. Keep holding more than 0.3 s to drag |
 | Push your pointing hand toward the screen (tap) | Left click, like a touchscreen (sidebar: click method `tap` or `both`) |
-| Thumbs up / thumbs down (other fingers folded) | Scroll up / down. Keeps scrolling while held and speeds up |
+| Thumbs up / thumbs down, either hand (other fingers folded) | Scroll up / down while held, speeding up. Two thumbs the same way = 2x speed |
 | Both hands open, move apart / together | Zoom in / out (Ctrl + wheel) |
 | Punch at the camera | Close tab (`Ctrl+W`). Punch twice = close window (`Alt+F4`). Open your hand within 0.3 s to cancel |
 | Rock on (index + pinky up) | Show / hide the touch keyboard |
