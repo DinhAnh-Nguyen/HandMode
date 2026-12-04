@@ -41,6 +41,7 @@ DEFAULTS: dict[str, Any] = {
     "camera_index": 0,
     "handedness": "right",
     "custom_gestures": [],
+    "click_test_results": [],  # click A/B test rounds (ui/click_test.py)
     # added by bootstrap (not in v1 schema, safe defaults)
     "drag_hold_ms": 300,
     "click_debounce_ms": 150,

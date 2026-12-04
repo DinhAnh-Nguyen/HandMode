@@ -310,7 +310,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | wasim822 (Claude A) | done (#20) |
 | WS4 | keyboard/voice bubble near the focused text box | wasim822 (Claude A) | done (#20) |
 | WS4 | close countdown overlay | wasim822 (Claude A) | done (#5) |
-| WS4 | **Click A/B test mode**: targets pop up, log time + misses per click method, results chart | | todo |
+| WS4 | **Click A/B test mode**: targets pop up, log time + misses per click method, results chart | wasim822 (Claude A) | in review |
 | WS4 | settings panel for every threshold, with live preview | wasim822 (Claude A) | done (#5, live apply) |
 
 ### PART 3: Custom gestures, real depth, polish
