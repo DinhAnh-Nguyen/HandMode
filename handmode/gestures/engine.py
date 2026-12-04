@@ -34,6 +34,8 @@ class GestureEngine:
         self.scrub = Scrub(cfg)
         self.snap = SwipeSnap(cfg)
         self.tab_swipe = TabSwipe(cfg)
+        self._interf_since: float | None = None
+        self._interf_active = False
         self._hands: dict[str, Hand] = {}
 
     def _assign_sides(self, frame: HandFrame) -> dict[str, Hand]:
@@ -78,16 +80,39 @@ class GestureEngine:
             return vertical[0], len(vertical)
         return poses[0], 1
 
+    def _interference(self, frame: HandFrame) -> tuple[bool, str]:
+        """3+ hands, or 2 hands with the same label, held for ``interference_ms``."""
+        n = len(frame.hands)
+        reason = ""
+        if n >= 3:
+            reason = "too_many"
+        elif n == 2 and frame.hands[0].handedness == frame.hands[1].handedness:
+            reason = "same_side"
+        if not reason:
+            self._interf_since = None
+            return False, ""
+        if self._interf_since is None:
+            self._interf_since = frame.t
+        held = (frame.t - self._interf_since) * 1000 >= self.cfg.get("interference_ms", 300)
+        return held, reason
+
     def process(self, frame: HandFrame) -> list[GestureEvent]:
+        events: list[GestureEvent] = []
+        blocked, reason = self._interference(frame)
+        if blocked != self._interf_active:
+            self._interf_active = blocked
+            data = {"active": blocked, "count": len(frame.hands), "reason": reason or None}
+            events.append(GestureEvent("hands.interference", frame.t, data))
+        if blocked:  # nothing registers: release anything held, drop to IDLE
+            frame = HandFrame(t=frame.t, hands=[])
         feats = self._features(frame)
         main = "Left" if self.cfg.get("handedness", "right") == "left" else "Right"
         other = "Right" if main == "Left" else "Left"
         right, left = feats.get(main), feats.get(other)
 
-        events: list[GestureEvent] = []
         thumb, thumb_hands = self._thumbs(main, other)
         enabled = bool(self.cfg.get("enabled", True))
-        changed = self.modes.update(enabled, right, left, frame.t, thumb)
+        changed = self.modes.update(enabled, right, left, frame.t, thumb, thumb_hands)
         mode = self.modes.mode
         if changed:
             events.append(changed)
