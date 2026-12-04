@@ -64,12 +64,14 @@ class FeatureExtractor:
 
     def __call__(self, hand: Hand, t: float) -> HandFeatures:
         tip = hand.landmarks[INDEX_TIP]
-        cursor = self._filter((tip[0], tip[1]), t)
+        raw: Point = (tip[0], tip[1])
+        cursor = self._filter(raw, t)
+        # velocity from the raw tip: the smoothed cursor lags, and swipes need real speed
         velocity: Point = (0.0, 0.0)
         if self._prev is not None and t > self._prev[0]:
             dt = t - self._prev[0]
-            velocity = ((cursor[0] - self._prev[1][0]) / dt, (cursor[1] - self._prev[1][1]) / dt)
-        self._prev = (t, cursor)
+            velocity = ((raw[0] - self._prev[1][0]) / dt, (raw[1] - self._prev[1][1]) / dt)
+        self._prev = (t, raw)
 
         up = fingers_up(hand)
         return HandFeatures(

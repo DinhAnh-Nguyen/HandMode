@@ -3,7 +3,7 @@
 Debounced so one bad camera frame cannot flip the mode:
 - OFF (disabled / panic) always applies at once.
 - Entering POINTER from OFF or IDLE is instant (no delay when you raise your hand).
-- Any other change must hold for ``mode_switch_ms`` (SCROLL / ZOOM: ``mode_enter_ms``).
+- Any other change must hold for ``mode_switch_ms`` (SCROLL/ZOOM/SCRUB: ``mode_enter_ms``).
 - Losing the hand only drops to IDLE after ``hand_lost_ms`` (MediaPipe often drops a
   frame or two), so a click or drag is not cut off by a single missed frame.
 """
@@ -46,7 +46,7 @@ class ModeMachine:
         if not instant:
             if want is Mode.IDLE:
                 need = self._ms("hand_lost_ms", 300)
-            elif want in (Mode.SCROLL, Mode.ZOOM):
+            elif want in (Mode.SCROLL, Mode.ZOOM, Mode.SCRUB):
                 need = self._ms("mode_enter_ms", 150)
             else:
                 need = self._ms("mode_switch_ms", 100)
@@ -71,6 +71,8 @@ class ModeMachine:
             return Mode.ZOOM
         if right is None:
             return Mode.IDLE
+        if right.fingers_up[0] and right.is_fist:
+            return Mode.SCRUB  # thumb out, rest curled (checked before fist)
         if right.is_fist:
             return Mode.SCROLL
         return Mode.POINTER
