@@ -4,7 +4,8 @@ Collapsed it is a handle on the screen edge: click (or pinch) it to slide the pa
 open, and use the "›" button in the panel header (or the handle again) to collapse it.
 Every control is a big full-width target, so it is easy to hit with the gesture cursor.
 Controls: enable toggle, click method (pinch / tap / both), punch-to-close and
-rock-on keyboard switches, Gestures page, Keybinds, Settings, Quit. It only writes config and never
+rock-on keyboard switches, Gestures page, Keybinds, Click test, Settings, Quit.
+It only writes config and never
 calls SendInput (AGENTS.md section 4).
 """
 
@@ -34,7 +35,7 @@ HANDLE_W = 40
 HANDLE_H = 120
 HANDLE_CLOSED = "✋\n\n‹"  # click to open
 HANDLE_OPEN = "✋\n\n›"  # click to close
-HEIGHT = 670
+HEIGHT = 720
 
 # Click methods that are wired up (tap landed in PR #8).
 AVAILABLE_CLICK_METHODS = {"pinch", "tap", "both"}
@@ -75,6 +76,7 @@ class Sidebar(QWidget):
         on_settings: Callable[[], None],
         on_quit: Callable[[], None],
         on_keybinds: Callable[[], None] | None = None,
+        on_click_test: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(
             None,
@@ -168,6 +170,7 @@ class Sidebar(QWidget):
         for text, fn in (
             ("\u270b  Gestures", on_help),
             ("⌨  Keybinds", on_keybinds or (lambda: None)),
+            ("\U0001f3af  Click test", on_click_test or (lambda: None)),
             ("⚙  Settings", on_settings),
             ("⏻  Quit", on_quit),
         ):
