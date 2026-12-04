@@ -1,6 +1,9 @@
 """Punch to close: a fist whose palm scale jumps fast (hand moving at the camera).
 
 Single punch = close tab, second punch while pending = close window.
+Fist pulled back fast (palm scale drops) within ``UNDO_WINDOW_S`` of a close =
+``close.undo`` (reopen the tab). Outside that window pulling back does nothing,
+so moving a fist around while scrolling never reopens tabs.
 An open palm during the ``punch_cancel_ms`` window cancels.
 """
 
@@ -12,6 +15,8 @@ from typing import Any
 from handmode.core.contracts import GestureEvent, HandFeatures
 
 COOLDOWN_S = 0.25  # one physical punch must not count twice
+UNDO_BLOCK_S = 1.5  # pulling the fist back right after a punch is not an undo
+UNDO_WINDOW_S = 10.0  # undo is only offered for this long after a close
 
 
 class Punch:
@@ -21,6 +26,7 @@ class Punch:
         self._pending: str | None = None
         self._pending_t = 0.0
         self._last_punch_t = -1e9
+        self._last_close_t = -1e9
 
     def reset(self) -> list[GestureEvent]:
         self._scales.clear()
@@ -37,6 +43,7 @@ class Punch:
         """Call every frame, even with no hand, so a pending close confirms on time."""
         if self._pending and (t - self._pending_t) * 1000 >= self.cfg.get("punch_cancel_ms", 300):
             target, self._pending = self._pending, None
+            self._last_close_t = t
             return [GestureEvent("close.confirm", t, {"target": target})]
         return []
 
@@ -53,8 +60,20 @@ class Punch:
             self._scales.popleft()
         if not f.is_fist or f.t - self._last_punch_t < COOLDOWN_S:
             return []
+        jump = self.cfg.get("punch_scale_jump", 0.25)
+        high = max(s for _, s in self._scales)
+        undo_ok = (
+            not self._pending
+            and f.t - self._last_punch_t >= UNDO_BLOCK_S
+            and f.t - self._last_close_t <= UNDO_WINDOW_S
+        )
+        if undo_ok and high > 0 and 1.0 - f.palm_scale / high >= jump / (1 + jump):
+            self._last_punch_t = f.t  # reuse the cooldown so one pull = one undo
+            self._last_close_t = -1e9  # one close, one undo
+            self._scales.clear()
+            return [GestureEvent("close.undo", f.t, {})]
         low = min(s for _, s in self._scales)
-        if low <= 0 or f.palm_scale / low - 1.0 < self.cfg.get("punch_scale_jump", 0.25):
+        if low <= 0 or f.palm_scale / low - 1.0 < jump:
             return []
 
         self._last_punch_t = f.t

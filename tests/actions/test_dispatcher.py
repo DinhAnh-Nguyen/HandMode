@@ -47,6 +47,12 @@ def test_click_and_drag_sequence():
     ]
 
 
+def test_close_undo_reopens_tab():
+    bus, fake, *_ = setup()
+    send(bus, "close.undo")
+    assert fake.calls == [("keys", ("ctrl+shift+t",))]
+
+
 def test_keys_for_close_snap_scrub_zoom_scroll():
     bus, fake, *_ = setup()
     send(bus, "close.confirm", target="tab")
