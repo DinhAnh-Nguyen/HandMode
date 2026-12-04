@@ -32,8 +32,8 @@ PANEL_W = 260
 HANDLE_W = 28
 HEIGHT = 470
 
-# Click methods that are wired up. "tap" lands in Part 2 (decision in PR #2).
-AVAILABLE_CLICK_METHODS = {"pinch"}
+# Click methods that are wired up (tap landed in PR #8).
+AVAILABLE_CLICK_METHODS = {"pinch", "tap", "both"}
 
 
 class Sidebar(QWidget):
@@ -103,9 +103,10 @@ class Sidebar(QWidget):
             self.method_buttons[method] = b
             seg.addWidget(b)
         v.addLayout(seg)
-        soon = QLabel("Tap click: coming soon")
-        soon.setObjectName("Muted")
-        v.addWidget(soon)
+        tip = QLabel("Tap = push your pointing finger toward the screen")
+        tip.setObjectName("Muted")
+        tip.setWordWrap(True)
+        v.addWidget(tip)
 
         v.addWidget(self._section("GESTURES"))
         self.punch_box = QCheckBox("Punch to close tab")
