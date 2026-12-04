@@ -54,6 +54,7 @@ class Tracker:
         self._landmarker = HandLandmarker.create_from_options(options)
         self._t0 = time.monotonic()
         self._last_ms = -1
+        self.last_image = None  # newest mirrored BGR frame, for tools/debug_view.py
 
     def read(self) -> HandFrame | None:
         ok, frame = self._cap.read()
@@ -61,6 +62,7 @@ class Tracker:
             return None
         t = time.monotonic()
         frame = cv2.flip(frame, 1)
+        self.last_image = frame
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
         ts_ms = max(int((t - self._t0) * 1000), self._last_ms + 1)
