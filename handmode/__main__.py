@@ -63,8 +63,9 @@ def run_engine(args: argparse.Namespace, stop: threading.Event) -> None:
     for frame in frames(args):
         if stop.is_set():
             break
-        if config.get("show_hand", True):
-            bus.publish(hand_frame_event(frame))
+        # always published: the ghost hand checks show_hand itself, and the Keybinds
+        # tab records poses from it even when the ghost hand is off
+        bus.publish(hand_frame_event(frame))
         engine.process(frame)
         count += 1
         if args.print and time.monotonic() - last > 5:

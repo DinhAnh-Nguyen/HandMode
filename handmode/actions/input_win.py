@@ -24,6 +24,8 @@ MOUSEEVENTF_WHEEL = 0x0800
 MOUSEEVENTF_HWHEEL = 0x1000
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
+KEYEVENTF_UNICODE = 0x0004
+VK_RETURN = 0x0D
 VK_CONTROL = 0x11
 
 ULONG_PTR = ctypes.c_size_t
@@ -83,6 +85,26 @@ def _key(vk: int, up: bool) -> INPUT:
     return inp
 
 
+def _unicode(unit: int, up: bool) -> INPUT:
+    inp = INPUT(type=INPUT_KEYBOARD)
+    inp.ki = KEYBDINPUT(0, unit, KEYEVENTF_UNICODE | (KEYEVENTF_KEYUP if up else 0), 0, 0)
+    return inp
+
+
+def text_inputs(text: str) -> list[INPUT]:
+    """Key events that type ``text`` (any language, emoji as UTF-16 surrogate pairs)."""
+    out: list[INPUT] = []
+    for ch in text.replace("\r\n", "\n"):
+        if ch == "\n":
+            out += [_key(VK_RETURN, False), _key(VK_RETURN, True)]
+            continue
+        data = ch.encode("utf-16-le")
+        for i in range(0, len(data), 2):
+            unit = int.from_bytes(data[i : i + 2], "little")
+            out += [_unicode(unit, False), _unicode(unit, True)]
+    return out
+
+
 def screen_size() -> tuple[int, int]:
     """Primary monitor size in physical pixels (call after DPI awareness is set)."""
     user32 = ctypes.windll.user32
@@ -124,6 +146,12 @@ class WinInput:
         downs = [_key(vk, up=False) for vk in codes]
         ups = [_key(vk, up=True) for vk in reversed(codes)]
         self._send(*downs, *ups)
+
+    def type_text(self, text: str) -> None:
+        """Type text (custom gesture "text:" action). Not part of InputBackend."""
+        events = text_inputs(text)
+        if events:
+            self._send(*events)
 
     def ctrl_scroll(self, dy: int) -> None:
         """Ctrl + wheel (zoom) as one atomic SendInput batch."""
