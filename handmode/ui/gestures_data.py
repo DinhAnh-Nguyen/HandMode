@@ -137,7 +137,7 @@ GESTURES: list[GestureInfo] = [
         "Index and middle finger up, swipe fast left or right",
         "Next tab (Ctrl+Tab) or previous tab (Ctrl+Shift+Tab)",
         2,
-        available=False,
+        available=True,
         pose="peace",
         motion="swipe",
     ),
