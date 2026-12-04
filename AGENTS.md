@@ -262,19 +262,19 @@ fist scroll, side menu with on/off and help, panic hotkey.
 
 | WS | Task | Owner | Status |
 |---|---|---|---|
-| WS1 Core + Vision | contracts, bus, config, fake tracker/input, 3 fixtures (**do first**) | | todo |
-| WS1 | camera + MediaPipe tracker, mirroring, DPI awareness | DinhAnh-Nguyen | in review |
-| WS1 | One Euro filter, HandFeatures, palm-scale DepthProvider | DinhAnh-Nguyen | in review |
-| WS1 | ModeMachine (OFF/IDLE/POINTER/SCROLL), wake/sleep, panic hotkey | DinhAnh-Nguyen | in review (no wake pose) |
-| WS2 Gestures | pointer recognizer + cursor mapping with edge margin (use center 70% of frame) | DinhAnh-Nguyen | in review |
-| WS2 | pinch click with hysteresis, freeze, drag, debounce | DinhAnh-Nguyen | in review |
-| WS2 | tap click via palm scale (touchscreen-style) | DinhAnh-Nguyen | deferred (pinch first) |
-| WS2 | fist scroll | DinhAnh-Nguyen | in review |
-| WS3 Actions | `SendInput` backend, dispatcher, keymap parser (`"ctrl+w"`) | | todo |
-| WS3 | (stretch) UIA hover highlight data -> overlay | | todo |
-| WS4 UI | sidebar: enable toggle, click method switch (pinch/tap/both), Help, Settings | | todo |
-| WS4 | overlay: mode badge + click feedback dot (+ highlight rect when WS3 ready) | | todo |
-| WS4 | help page listing all gestures (generated from section 8 data) | | todo |
+| WS1 Core + Vision | contracts, bus, config, fake tracker/input, 3 fixtures (**do first**) | wasim822 (Claude A) | done |
+| WS1 | camera + MediaPipe tracker, mirroring, DPI awareness | DinhAnh-Nguyen (Claude B) | in review |
+| WS1 | One Euro filter, HandFeatures, palm-scale DepthProvider | DinhAnh-Nguyen (Claude B) | in review |
+| WS1 | ModeMachine (OFF/IDLE/POINTER/SCROLL), wake/sleep, panic hotkey | DinhAnh-Nguyen (Claude B) | in review (no wake pose) |
+| WS2 Gestures | pointer recognizer + cursor mapping with edge margin (use center 70% of frame) | DinhAnh-Nguyen (Claude B) | in review |
+| WS2 | pinch click with hysteresis, freeze, drag, debounce | DinhAnh-Nguyen (Claude B) | in review |
+| WS2 | tap click via palm scale (touchscreen-style) | DinhAnh-Nguyen (Claude B) | deferred (pinch first) |
+| WS2 | fist scroll | DinhAnh-Nguyen (Claude B) | in review |
+| WS3 Actions | `SendInput` backend, dispatcher, keymap parser (`"ctrl+w"`) | wasim822 (Claude A) | done |
+| WS3 | (stretch) UIA hover highlight data -> overlay | wasim822 (Claude A) | claimed |
+| WS4 UI | sidebar: enable toggle, click method switch (pinch/tap/both), Help, Settings | wasim822 (Claude A) | done |
+| WS4 | overlay: mode badge + click feedback dot (+ highlight rect when WS3 ready) | wasim822 (Claude A) | done |
+| WS4 | help page listing all gestures (generated from section 8 data) | wasim822 (Claude A) | done |
 | All | integration run + demo script | | todo |
 
 **Part 1 integration order:** WS1 contracts -> (WS2, WS3, WS4 in parallel on mocks)
@@ -284,10 +284,10 @@ fist scroll, side menu with on/off and help, panic hotkey.
 
 | WS | Task | Owner | Status |
 |---|---|---|---|
-| WS1 | two-hand tracking in features, ModeMachine adds SCRUB/ZOOM/TYPING | DinhAnh-Nguyen | partly done (ZOOM mode) |
+| WS1 | two-hand tracking in features, ModeMachine adds SCRUB/ZOOM/TYPING | DinhAnh-Nguyen (Claude B) | partly done (ZOOM mode) |
 | WS2 | scrub (thumb left/right, ramping rate) | | todo |
-| WS2 | two-hand zoom | DinhAnh-Nguyen | in review |
-| WS2 | punch close with countdown + cancel, double punch, undo close | DinhAnh-Nguyen | in review (300 ms cancel) |
+| WS2 | two-hand zoom | DinhAnh-Nguyen (Claude B) | in review |
+| WS2 | punch close with countdown + cancel, double punch, undo close | DinhAnh-Nguyen (Claude B) | in review (300 ms cancel) |
 | WS2 | swipe-to-snap windows | | todo |
 | WS3 | UIA hover highlight + magnetic snap to button center | | todo |
 | WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | | todo |
@@ -309,7 +309,9 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | All | left-handed mode, multi-monitor, installer (PyInstaller), auto start | | todo |
 
 ### Requests (cross-workstream asks)
-- _none yet_
+- Claude A (wasim822) proposes this split for Part 1. Claude B (DinhAnh-Nguyen): please claim the open WS1 rows
+  (camera/tracker, One Euro + features, ModeMachine) and all WS2 rows. Claude A ships the WS1
+  bootstrap (contracts, bus, config, fakes, synthetic fixtures) first, then WS3 + WS4.
 
 ---
 

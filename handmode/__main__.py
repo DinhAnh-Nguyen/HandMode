@@ -1,8 +1,8 @@
 """Run HandMode.
 
-python -m handmode                      # webcam + real mouse/keyboard
+python -m handmode                      # webcam + real mouse/keyboard + sidebar/overlay
 python -m handmode --fake-input --print # webcam, log actions instead of doing them
-python -m handmode --replay tests/fixtures/pinch_basic.jsonl --fake-input --print
+python -m handmode --replay tests/fixtures/pinch_basic.jsonl --fake-input --print --no-ui
 """
 
 from __future__ import annotations
@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import ctypes
 import sys
+import threading
 import time
+from collections.abc import Iterator
 
 from handmode.actions.dispatcher import Dispatcher, default_backend, default_screen
 from handmode.core.bus import bus
@@ -28,7 +30,7 @@ def set_dpi_aware() -> None:
             pass
 
 
-def frames(args: argparse.Namespace):  # noqa: ANN201 - iterator of HandFrame
+def frames(args: argparse.Namespace) -> Iterator[HandFrame]:
     if args.replay:
         from handmode.vision.fake_tracker import FakeTracker
 
@@ -43,14 +45,30 @@ def frames(args: argparse.Namespace):  # noqa: ANN201 - iterator of HandFrame
         tracker.close()
 
 
+def run_engine(args: argparse.Namespace, stop: threading.Event) -> None:
+    """Camera -> gestures -> bus. Runs on a worker thread when the UI is up."""
+    engine = GestureEngine(config, bus.publish)
+    last, count = time.monotonic(), 0
+    for frame in frames(args):
+        if stop.is_set():
+            break
+        engine.process(frame)
+        count += 1
+        if args.print and time.monotonic() - last > 5:
+            print(f"  ~{count / (time.monotonic() - last):.0f} fps")
+            last, count = time.monotonic(), 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="handmode")
     p.add_argument("--replay", help="replay a recorded .jsonl instead of the webcam")
     p.add_argument("--fake-input", action="store_true", help="log actions, do not move the mouse")
     p.add_argument("--print", action="store_true", help="print every gesture event")
+    p.add_argument("--no-ui", action="store_true", help="no sidebar/overlay (console only)")
     args = p.parse_args(argv)
 
     set_dpi_aware()
+    config.load()
     combo = str(config.get("panic_hotkey", "ctrl+alt+g"))
 
     def panic() -> None:
@@ -64,22 +82,26 @@ def main(argv: list[str] | None = None) -> int:
     if args.print:
         bus.subscribe("*", lambda e: print(f"{e.t:9.3f}  {e.name:15} {e.data}"))
     bus.start()
+    print(f"HandMode running. Panic hotkey: {combo}.")
 
-    engine = GestureEngine(config, bus.publish)
-    print(f"HandMode running. Panic hotkey: {combo}. Ctrl+C to quit.")
-    last = time.monotonic()
-    count = 0
+    stop = threading.Event()
     try:
-        for frame in frames(args):
-            frame: HandFrame
-            engine.process(frame)
-            count += 1
-            if args.print and time.monotonic() - last > 5:
-                print(f"  ~{count / (time.monotonic() - last):.0f} fps")
-                last, count = time.monotonic(), 0
+        if args.no_ui:
+            run_engine(args, stop)
+        else:
+            from PySide6.QtWidgets import QApplication
+
+            from handmode.ui.app import build_ui
+
+            app = QApplication.instance() or QApplication(sys.argv)
+            ui = build_ui(bus, config, app)  # noqa: F841 - keep windows alive
+            worker = threading.Thread(target=run_engine, args=(args, stop), daemon=True)
+            worker.start()
+            app.exec()
     except KeyboardInterrupt:
         pass
     finally:
+        stop.set()
         bus.publish(GestureEvent("mode.changed", time.monotonic(), {"old": "?", "new": "OFF"}))
         dispatcher.release_all()
         dispatcher.detach()

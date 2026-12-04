@@ -6,6 +6,7 @@ Event payloads follow AGENTS.md section 5. Units:
 - scroll.dy: wheel units, 120 = one notch, positive = up (Windows convention).
 - zoom.delta: wheel units, positive = zoom in.
 - scrub: one arrow key per event (the recognizer emits events at rate_hz).
+- keyboard.toggle: shows / hides the Windows touch keyboard.
 """
 
 from __future__ import annotations
@@ -24,35 +25,72 @@ log = logging.getLogger(__name__)
 ScreenFn = Callable[[], tuple[int, int]]
 
 
+_TABTIP = r"C:\Program Files\Common Files\microsoft shared\ink\TabTip.exe"
+_CLSID_UIHOSTNOLAUNCH = "{4CE576FA-83DC-4F88-951C-9D0782B4E376}"
+_IID_ITIPINVOCATION = "{37C994E7-432B-4834-A2F7-DCE1F13B834B}"
+
+
 class OnScreenKeyboard:
-    """Toggle the Windows on-screen keyboard (osk.exe)."""
+    """Show / hide the Windows touch keyboard (TabTip).
 
-    def __init__(self) -> None:
-        self._proc: subprocess.Popen | None = None
+    Uses the ITipInvocation::Toggle COM call, which works without admin rights.
+    (osk.exe cannot be closed by a normal-privilege app, so we do not use it.)
+    """
 
-    def is_running(self) -> bool:
-        if sys.platform != "win32":
-            return False
-        out = subprocess.run(
-            ["tasklist", "/FI", "IMAGENAME eq osk.exe", "/NH"],
-            capture_output=True,
-            text=True,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        ).stdout
-        return "osk.exe" in out.lower()
+    def _guid(self, text: str):
+        import ctypes
+
+        class GUID(ctypes.Structure):
+            _fields_ = [
+                ("d1", ctypes.c_ulong),
+                ("d2", ctypes.c_ushort),
+                ("d3", ctypes.c_ushort),
+                ("d4", ctypes.c_ubyte * 8),
+            ]
+
+        g = GUID()
+        ctypes.oledll.ole32.CLSIDFromString(ctypes.c_wchar_p(text), ctypes.byref(g))
+        return g
 
     def toggle(self) -> None:
         if sys.platform != "win32":
-            log.info("osk toggle ignored: not Windows")
+            log.info("keyboard toggle ignored: not Windows")
             return
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        if self.is_running():
-            subprocess.run(
-                ["taskkill", "/IM", "osk.exe", "/F"], capture_output=True, creationflags=flags
+        import ctypes
+        import os
+
+        if not any("tabtip.exe" in line.lower() for line in _tasklist()):
+            if os.path.exists(_TABTIP):
+                os.startfile(_TABTIP)  # noqa: S606 (fixed system path)
+                import time
+
+                time.sleep(0.4)
+        ole32 = ctypes.oledll.ole32
+        ole32.CoInitialize(None)
+        ptr = ctypes.c_void_p()
+        clsid, iid = self._guid(_CLSID_UIHOSTNOLAUNCH), self._guid(_IID_ITIPINVOCATION)
+        try:
+            ole32.CoCreateInstance(
+                ctypes.byref(clsid), None, 4, ctypes.byref(iid), ctypes.byref(ptr)
             )
-        else:
-            # osk.exe lives in System32; "start" handles the WOW64 redirection case.
-            subprocess.Popen(["cmd", "/c", "start", "", "osk.exe"], creationflags=flags)
+        except OSError:
+            log.exception("touch keyboard COM unavailable")
+            return
+        vtbl = ctypes.cast(ptr, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+        toggle = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p)(vtbl[3])
+        release = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(vtbl[2])
+        toggle(ptr, ctypes.windll.user32.GetDesktopWindow())
+        release(ptr)
+
+
+def _tasklist() -> list[str]:
+    out = subprocess.run(
+        ["tasklist", "/NH"],
+        capture_output=True,
+        text=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    ).stdout
+    return out.splitlines()
 
 
 SNAP_KEYS = {"left": "win+left", "right": "win+right", "up": "win+up", "down": "win+down"}

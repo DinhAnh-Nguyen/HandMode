@@ -1,0 +1,139 @@
+"""Gesture list shown on the Gestures page. Keep in sync with AGENTS.md section 8
+(and the Part 1 decisions in PR #2). Plain data, no Qt, so it is easy to test.
+
+pose: open | point | fist | thumb | rock | pinch | pinch_mid | keys
+motion: none | follow | updown | toward | apart | leftright | swipe | double | release
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class GestureInfo:
+    name: str
+    how: str
+    does: str
+    part: int
+    available: bool = True
+    pose: str = "open"
+    motion: str = "none"
+    hands: int = 1
+
+
+GESTURES: list[GestureInfo] = [
+    GestureInfo(
+        "On / off",
+        "Sidebar toggle, or press Ctrl+Alt+G at any time",
+        "Turns gesture mode on or off. Ctrl+Alt+G always works as a panic key",
+        1,
+        pose="keys",
+    ),
+    GestureInfo(
+        "Point",
+        "Index finger up, other fingers curled",
+        "The mouse cursor follows your fingertip",
+        1,
+        pose="point",
+        motion="follow",
+    ),
+    GestureInfo(
+        "Pinch click",
+        "Touch thumb and index tips together, then let go",
+        "Left click where you are pointing",
+        1,
+        pose="pinch",
+        motion="release",
+    ),
+    GestureInfo(
+        "Pinch drag",
+        "Hold the pinch for more than 0.3 s and move",
+        "Click and drag (move windows, select text)",
+        1,
+        pose="pinch",
+        motion="follow",
+    ),
+    GestureInfo(
+        "Right click",
+        "Touch thumb and middle finger tips",
+        "Right click (context menu)",
+        1,
+        pose="pinch_mid",
+    ),
+    GestureInfo(
+        "Scroll",
+        "Make a fist and move it up or down",
+        "Scrolls the page. Faster movement scrolls faster",
+        1,
+        pose="fist",
+        motion="updown",
+    ),
+    GestureInfo(
+        "Punch",
+        "Push a fist quickly toward the screen",
+        "Closes the tab (Ctrl+W). Open your hand within 0.3 s to cancel",
+        1,
+        pose="fist",
+        motion="toward",
+    ),
+    GestureInfo(
+        "Double punch",
+        "Two quick punches in a row",
+        "Closes the window (Alt+F4)",
+        1,
+        pose="fist",
+        motion="double",
+    ),
+    GestureInfo(
+        "Zoom",
+        "Two open hands: move them apart or together",
+        "Zoom in / out (Ctrl + mouse wheel)",
+        1,
+        pose="open",
+        motion="apart",
+        hands=2,
+    ),
+    GestureInfo(
+        "Rock on",
+        "Index and pinky up (right hand)",
+        "Shows or hides the on-screen touch keyboard",
+        1,
+        pose="rock",
+    ),
+    GestureInfo(
+        "Tap click",
+        "Tap toward the screen like a touchscreen",
+        "Left click",
+        2,
+        available=False,
+        pose="point",
+        motion="toward",
+    ),
+    GestureInfo(
+        "Scrub",
+        "Thumb out, pointing left or right",
+        "Seek video, speeds up while held",
+        2,
+        available=False,
+        pose="thumb",
+        motion="leftright",
+    ),
+    GestureInfo(
+        "Snap window",
+        "Fast open-palm swipe",
+        "Snap the window (Win + arrow)",
+        2,
+        available=False,
+        pose="open",
+        motion="swipe",
+    ),
+    GestureInfo(
+        "Custom gestures",
+        "Record your own in the Keybinds tab",
+        "Any shortcut you choose",
+        3,
+        available=False,
+        pose="open",
+    ),
+]
