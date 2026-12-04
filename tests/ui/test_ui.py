@@ -180,3 +180,15 @@ def test_sidebar_typing_switch(ui):
     built.sidebar.typing_box.click()
     assert cfg.get("keyboard_prompt_enabled") is False
     assert cfg.get("voice_typing_enabled") is False
+
+
+def test_overlay_shows_and_clears_interference_banner(ui):
+    _, _, built = ui
+    ov = built.overlay
+    built.bridge.inject(
+        GestureEvent("hands.interference", 0.0, {"active": True, "count": 3, "reason": "too_many"})
+    )
+    assert ov.interference is not None and not ov._content_rect(0.0).isEmpty()
+    ov.grab()  # paints without errors
+    built.bridge.inject(GestureEvent("hands.interference", 0.1, {"active": False, "count": 1}))
+    assert ov.interference is None

@@ -2,7 +2,8 @@
 
 Shows: mode badge (top center), click feedback ripples, cursor ring while a hand is
 tracked, "Closing..." banner on close.pending, and a highlight rect when WS3 UIA
-hover data arrives (event "hover.rect" {x, y, w, h} in physical pixels, from uia/hover.py).
+hover data arrives (event "hover.rect" {x, y, w, h} in physical pixels, from uia/hover.py),
+and a "Too many hands" warning while ``hands.interference`` is active (contract v7).
 """
 
 from __future__ import annotations
@@ -61,6 +62,7 @@ class Overlay(QWidget):
         self.closing: dict | None = None
         self.closing_started = 0.0
         self.hover_rect: QRectF | None = None
+        self.interference: dict | None = None  # contract v7 hands.interference
 
         bridge.event.connect(self.on_event)
         self._timer = QTimer(self)
@@ -102,6 +104,8 @@ class Overlay(QWidget):
                 self.closing_started = now
             else:
                 self.closing = None
+        elif name == "hands.interference":
+            self.interference = dict(e.data) if e.data.get("active") else None
         elif name == "hand.frame":
             self.ghost.on_frame(e.data, now)
         elif name == "hover.rect":
@@ -152,6 +156,8 @@ class Overlay(QWidget):
             r = r.united(QRect(w // 2 - 260, 16, 520, 56))
         if self.closing is not None:
             r = r.united(QRect(w // 2 - 450, int(h * 0.42) - 10, 900, 80))
+        if self.interference is not None:
+            r = r.united(QRect(w // 2 - 450, 76, 900, 96))
         return r
 
     # painting ----------------------------------------------------------
@@ -191,7 +197,28 @@ class Overlay(QWidget):
 
         if self.closing is not None:
             self._draw_closing(p, now)
+        if self.interference is not None:
+            self._draw_interference(p)
         p.end()
+
+    def _draw_interference(self, p: QPainter) -> None:
+        assert self.interference is not None
+        if self.interference.get("reason") == "same_side":
+            sub = "Two hands on the same side: is someone else in view?"
+        else:
+            sub = f"{self.interference.get('count', 3)} hands in view. Gestures are paused."
+        title = "Too many hands: please put the extra hand away"
+        p.setFont(QFont("Segoe UI", 14, QFont.Weight.DemiBold))
+        w = max(p.fontMetrics().horizontalAdvance(title), 420) + 70
+        rect = QRectF((self.width() - w) / 2, 84, w, 78)
+        p.setPen(QPen(QColor(theme.DANGER), 2))
+        p.setBrush(QColor(22, 24, 29, 240))
+        p.drawRoundedRect(rect, 14, 14)
+        p.setPen(QColor(theme.TEXT))
+        p.drawText(rect.adjusted(0, 10, 0, -38), Qt.AlignmentFlag.AlignCenter, title)
+        p.setFont(QFont("Segoe UI", 10))
+        p.setPen(QColor(theme.MUTED))
+        p.drawText(rect.adjusted(0, 40, 0, -8), Qt.AlignmentFlag.AlignCenter, sub)
 
     def _draw_badge(self, p: QPainter, mode: str) -> None:
         text = f"Gesture mode: {mode.title()}"
