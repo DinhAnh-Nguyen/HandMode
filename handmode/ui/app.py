@@ -19,6 +19,7 @@ from handmode.core.config import Config
 from handmode.core.contracts import GestureEvent
 from handmode.ui.bridge import UiBridge
 from handmode.ui.gestures_page import GesturesPage
+from handmode.ui.keybinds_tab import KeybindsTab
 from handmode.ui.overlay import Overlay
 from handmode.ui.settings_panel import SettingsPanel
 from handmode.ui.sidebar import Sidebar
@@ -33,6 +34,7 @@ class Ui:
     help: GesturesPage
     settings: SettingsPanel
     typing: TypingBubble
+    keybinds: KeybindsTab
 
 
 def build_ui(bus: EventBus, cfg: Config, app: QApplication) -> Ui:
@@ -40,6 +42,7 @@ def build_ui(bus: EventBus, cfg: Config, app: QApplication) -> Ui:
     bridge = UiBridge(bus, cfg)
     help_win = GesturesPage()
     settings = SettingsPanel(cfg)
+    keybinds = KeybindsTab(bridge, cfg)
 
     def show(w) -> None:
         w.show()
@@ -53,11 +56,12 @@ def build_ui(bus: EventBus, cfg: Config, app: QApplication) -> Ui:
         on_help=lambda: show(help_win),
         on_settings=lambda: show(settings),
         on_quit=app.quit,
+        on_keybinds=lambda: show(keybinds),
     )
     overlay.show()
     sidebar.show()
     typing = TypingBubble(bridge, bus, cfg)
-    return Ui(bridge, overlay, sidebar, help_win, settings, typing)
+    return Ui(bridge, overlay, sidebar, help_win, settings, typing, keybinds)
 
 
 def _demo_hand_frame(x: float, y: float, pose: str, pinch: float) -> GestureEvent:

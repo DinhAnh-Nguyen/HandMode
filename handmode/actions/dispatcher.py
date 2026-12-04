@@ -9,6 +9,8 @@ Event payloads follow AGENTS.md section 5. Units:
 - keyboard.toggle: shows / hides the Windows touch keyboard.
 - voice.toggle: starts / stops Windows voice typing (Win+H).
 - hover.rect {x, y, w, h} (physical px, from uia/hover.py): magnetic snap target.
+- custom {gesture_id, action}: action string from actions/custom_actions.py
+  (keys:, launch:, text:, macro:).
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 
+from handmode.actions.custom_actions import Launcher, default_launcher, run_action
 from handmode.core.bus import EventBus
 from handmode.core.config import Config
 from handmode.core.contracts import GestureEvent, InputBackend
@@ -110,8 +113,10 @@ class Dispatcher:
         cfg: Config,
         screen: ScreenFn,
         osk: OnScreenKeyboard | None = None,
+        launcher: Launcher = default_launcher,
     ) -> None:
         self.bus = bus
+        self.launcher = launcher
         self.backend = backend
         self.cfg = cfg
         self.screen = screen
@@ -270,7 +275,7 @@ class Dispatcher:
     def _on_custom(self, e: GestureEvent) -> None:
         action = e.data.get("action")
         if isinstance(action, str) and action:
-            self.backend.keys(action)
+            run_action(action, self.backend, self.launcher)
 
 
 def default_backend(fake: bool = False) -> InputBackend:

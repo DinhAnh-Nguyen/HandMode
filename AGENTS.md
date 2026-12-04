@@ -300,8 +300,8 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS2 | punch close with countdown + cancel, double punch, undo close | DinhAnh-Nguyen (Claude B) | in review (undo close added) |
 | WS2 | swipe-to-snap windows | DinhAnh-Nguyen (Claude B) | in review |
 | WS2 | two-finger swipe to switch tabs (recognizer + tests), contract v6 `tab.switch` | DinhAnh-Nguyen (Claude B) | todo |
-| WS3 | dispatcher: `tab.switch` -> `ctrl+tab` / `ctrl+shift+tab` | wasim822 (Claude A) | todo |
-| WS4 | help page row for switch tab | wasim822 (Claude A) | todo |
+| WS3 | dispatcher: `tab.switch` -> `ctrl+tab` / `ctrl+shift+tab` | wasim822 (Claude A) | done (#22) |
+| WS4 | help page row for switch tab | wasim822 (Claude A) | done (#22) |
 | WS1 | tracker `num_hands=3` so a 3rd hand can be seen; ModeMachine: 2 hands = ZOOM or IDLE only, interference -> IDLE | | todo (proposed) |
 | WS2 | engine: block all one-hand recognizers while 2+ hands are visible, release held click, publish `hands.interference` | | todo (proposed) |
 | WS4 | overlay warning banner on `hands.interference` (`active: true/false`) | | todo (proposed) |
@@ -319,8 +319,8 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS1 | DepthProvider plugins: Intel RealSense / OAK-D; optional monocular depth model | | todo |
 | WS1 | calibration wizard (hand size, reach, camera position) | DinhAnh-Nguyen (Claude B) | assigned |
 | WS2 | custom gesture engine: record 5 to 10 samples, normalize landmarks, kNN classifier; static poses and short motions | DinhAnh-Nguyen (Claude B) | assigned (interface in #2) |
-| WS3 | action types for custom gestures: key combo, launch app, text snippet, macro | wasim822 (Claude A) | next |
-| WS4 | **Keybinds tab**: record gesture, pick action, test, enable/disable, import/export | wasim822 (Claude A) | next |
+| WS3 | action types for custom gestures: key combo, launch app, text snippet, macro | wasim822 (Claude A) | in review |
+| WS4 | **Keybinds tab**: record gesture, pick action, test, enable/disable, import/export | wasim822 (Claude A) | in review |
 | WS4 | per-app profiles (different bindings for browser, video player, etc.) | | todo |
 | All | left-handed mode, multi-monitor, installer (PyInstaller), auto start | | todo |
 
