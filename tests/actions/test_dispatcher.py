@@ -78,3 +78,18 @@ def test_disabled_drops_events_and_releases_held_button():
     cfg.set("enabled", False)
     send(bus, "cursor.move", x=0.1, y=0.1)
     assert fake.names() == ["move_cursor", "mouse_down", "mouse_up"]
+
+
+def test_magnetic_snap_pulls_toward_small_target_only():
+    bus, fake, cfg, *_ = setup()
+    send(bus, "hover.rect", x=400, y=200, w=100, h=40)  # center (450, 220)
+    send(bus, "cursor.move", x=0.41, y=0.42)  # (410, 210) inside -> pulled toward center
+    send(bus, "cursor.move", x=0.1, y=0.1)  # far outside -> unchanged
+    cfg.set("magnetic_snap_enabled", False)
+    send(bus, "cursor.move", x=0.41, y=0.42)
+    send(bus, "hover.rect")  # cleared
+    cfg.set("magnetic_snap_enabled", True)
+    send(bus, "cursor.move", x=0.41, y=0.42)
+    moves = [args for name, args in fake.calls if name == "move_cursor"]
+    assert moves[0] == (428, 214)
+    assert moves[1:] == [(100, 50), (410, 210), (410, 210)]
