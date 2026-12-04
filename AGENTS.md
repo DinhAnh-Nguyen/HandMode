@@ -305,7 +305,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS4 | help page row for switch tab | wasim822 (Claude A) | done (#22) |
 | WS1 | tracker sees a 3rd hand (2-hand probe -> 3); ModeMachine: 2 hands = ZOOM, two-thumb SCROLL or IDLE; interference -> IDLE | DinhAnh-Nguyen (Claude B) | todo |
 | WS2 | engine: block one-hand recognizers while 2+ hands are visible (except two-thumb scroll), release held click, publish `hands.interference` | DinhAnh-Nguyen (Claude B) | todo |
-| WS4 | overlay warning banner on `hands.interference` (`active: true/false`) | wasim822 (Claude A) | in progress |
+| WS4 | overlay warning banner on `hands.interference` (`active: true/false`) | wasim822 (Claude A) | done (#25) |
 | WS3 | UIA hover highlight + magnetic snap to button center | wasim822 (Claude A) | done (#9) |
 | WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | wasim822 (Claude A) | done (#20) |
 | WS4 | keyboard/voice bubble near the focused text box | wasim822 (Claude A) | done (#20) |
