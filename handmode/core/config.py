@@ -41,6 +41,14 @@ DEFAULTS: dict[str, Any] = {
     "double_click_ms": 400,
     "double_click_px": 10,
     "panic_hotkey": "ctrl+alt+g",
+    # Part 1 decisions from PR #2
+    "punch_cancel_ms": 300,
+    "punch_scale_jump": 0.25,
+    "punch_window_ms": 200,
+    "double_punch_ms": 600,
+    "zoom_speed": 1.0,
+    "zoom_dead_zone": 0.02,
+    "rock_on_keyboard_enabled": True,
 }
 
 

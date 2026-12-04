@@ -187,6 +187,7 @@ class DepthProvider(Protocol):
 | `mode.changed` | `{old, new}` | ModeMachine |
 | `text.focus` / `text.blur` | `{rect}` | uia/focus |
 | `custom` | `{gesture_id, action}` | custom (Part 3) |
+| `keyboard.toggle` | `{}` | rock_on (index + pinky up) |
 
 ---
 
@@ -314,6 +315,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 
 ## 10. Contract change log
 - v1: initial contracts (section 5).
+- v2: added `keyboard.toggle` event (rock-on gesture toggles the on-screen keyboard). Agreed in PR #2.
 
 ---
 
