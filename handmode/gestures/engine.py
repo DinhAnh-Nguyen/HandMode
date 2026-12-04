@@ -61,6 +61,8 @@ class GestureEngine:
                 self.zoom.reset()
             if mode in (Mode.OFF, Mode.IDLE, Mode.ZOOM):
                 self.punch.reset()
+            if mode is Mode.OFF:
+                events += self.punch.cancel(frame.t)  # panic must never close anything
 
         events += self.punch.tick(frame.t)
         if mode is Mode.POINTER and right:

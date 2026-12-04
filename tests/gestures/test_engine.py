@@ -124,6 +124,22 @@ def test_open_palm_cancels_punch() -> None:
     assert "close.cancel" in names(events) and "close.confirm" not in names(events)
 
 
+def test_turning_off_cancels_pending_close() -> None:
+    out: list[GestureEvent] = []
+    cfg = Cfg()
+    engine = GestureEngine(cfg, out.append)
+    hands = [[make_hand((0.5, 0.5), "fist")] for _ in range(5)] + _punch_frames()
+    frames = frames_of(hands)
+    for f in frames:
+        engine.process(f)
+    assert "close.pending" in names(out)
+    cfg.values["enabled"] = False  # panic hotkey
+    t = frames[-1].t
+    for i in range(1, 15):
+        engine.process(HandFrame(t=t + i / 30, hands=hands[-1]))
+    assert "close.cancel" in names(out) and "close.confirm" not in names(out)
+
+
 def test_punch_disabled_by_config() -> None:
     hands = [[make_hand((0.5, 0.5), "fist")] for _ in range(5)] + _punch_frames()
     _, events = run(frames_of(hands), punch_close_enabled=False)
