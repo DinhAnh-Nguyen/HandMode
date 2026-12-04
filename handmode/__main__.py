@@ -20,6 +20,7 @@ from handmode.core.config import config
 from handmode.core.contracts import GestureEvent, HandFrame
 from handmode.core.hotkey import start_panic_hotkey
 from handmode.gestures.engine import GestureEngine
+from handmode.uia.hover import start_hover
 
 
 def set_dpi_aware() -> None:
@@ -45,6 +46,15 @@ def frames(args: argparse.Namespace) -> Iterator[HandFrame]:
         tracker.close()
 
 
+def hand_frame_event(frame: HandFrame) -> GestureEvent:
+    """Contract v4 ``hand.frame``: raw mirrored landmarks for the ghost-hand overlay."""
+    hands = [
+        {"landmarks": [[x, y] for x, y, _z in h.landmarks], "handedness": h.handedness}
+        for h in frame.hands
+    ]
+    return GestureEvent("hand.frame", frame.t, {"hands": hands})
+
+
 def run_engine(args: argparse.Namespace, stop: threading.Event) -> None:
     """Camera -> gestures -> bus. Runs on a worker thread when the UI is up."""
     engine = GestureEngine(config, bus.publish)
@@ -52,6 +62,8 @@ def run_engine(args: argparse.Namespace, stop: threading.Event) -> None:
     for frame in frames(args):
         if stop.is_set():
             break
+        if config.get("show_hand", True):
+            bus.publish(hand_frame_event(frame))
         engine.process(frame)
         count += 1
         if args.print and time.monotonic() - last > 5:
@@ -69,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
 
     set_dpi_aware()
     config.load()
+    hover = start_hover(bus, config, default_screen)  # noqa: F841 - keep alive
     combo = str(config.get("panic_hotkey", "ctrl+alt+g"))
 
     def panic() -> None:
