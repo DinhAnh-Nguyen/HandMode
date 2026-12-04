@@ -72,8 +72,12 @@ def main(argv: list[str] | None = None) -> int:
     combo = str(config.get("panic_hotkey", "ctrl+alt+g"))
 
     def panic() -> None:
-        config.set("enabled", False)
-        print(f"[{combo}] gesture mode OFF")
+        # Always turns gesture mode OFF when it is on (safety rule 9). When it is
+        # already off, the same key turns it back on, so turning gestures off with
+        # your hand (sidebar) never leaves you stuck without a mouse.
+        on = not config.get("enabled", True)
+        config.set("enabled", on)
+        print(f"[{combo}] gesture mode {'ON' if on else 'OFF'}")
 
     start_panic_hotkey(combo, panic)
 

@@ -1,6 +1,8 @@
 """Side menu docked to the right screen edge.
 
-Collapsed it is a small handle; click the handle to slide the panel open.
+Collapsed it is a handle on the screen edge: click (or pinch) it to slide the panel
+open, and use the "›" button in the panel header (or the handle again) to collapse it.
+Every control is a big full-width target, so it is easy to hit with the gesture cursor.
 Controls: enable toggle, click method (pinch / tap / both), punch-to-close and
 rock-on keyboard switches, Gestures page, Settings, Quit. It only writes config and never
 calls SendInput (AGENTS.md section 4).
@@ -11,10 +13,9 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QRect, Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QColor, QGuiApplication, QPainter
 from PySide6.QtWidgets import (
     QButtonGroup,
-    QCheckBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -29,11 +30,40 @@ from handmode.ui import theme
 from handmode.ui.bridge import UiBridge
 
 PANEL_W = 260
-HANDLE_W = 28
-HEIGHT = 510
+HANDLE_W = 40
+HANDLE_H = 120
+HANDLE_CLOSED = "✋\n\n‹"  # click to open
+HANDLE_OPEN = "✋\n\n›"  # click to close
+HEIGHT = 570
 
 # Click methods that are wired up (tap landed in PR #8).
 AVAILABLE_CLICK_METHODS = {"pinch", "tap", "both"}
+
+
+class Switch(QPushButton):
+    """A full-width on/off row: the whole row is the click target (a QCheckBox only
+    reacts on its tiny box or text, which is hard to hit with a gesture cursor)."""
+
+    def __init__(self, text: str) -> None:
+        super().__init__(text)
+        self.setObjectName("Switch")
+        self.setCheckable(True)
+        self.setMinimumHeight(40)
+
+    def paintEvent(self, event) -> None:  # noqa: N802 (Qt name)
+        super().paintEvent(event)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        w, h = 38, 20
+        x, y = self.width() - w - 12, (self.height() - h) / 2
+        on = self.isChecked()
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(theme.ACCENT if on else "#3a3f4b"))
+        p.drawRoundedRect(x, y, w, h, h / 2, h / 2)
+        p.setBrush(QColor("white"))
+        knob = x + (w - h + 3) if on else x + 3
+        p.drawEllipse(int(knob), int(y + 3), h - 6, h - 6)
+        p.end()
 
 
 class Sidebar(QWidget):
@@ -58,10 +88,10 @@ class Sidebar(QWidget):
         self.setStyleSheet(theme.STYLESHEET)
         self.expanded = False
 
-        self.handle = QPushButton("☰")  # trigram "hamburger" icon
+        self.handle = QPushButton(HANDLE_CLOSED)
         self.handle.setObjectName("Handle")
-        self.handle.setFixedSize(HANDLE_W, 64)
-        self.handle.setToolTip("HandMode")
+        self.handle.setFixedSize(HANDLE_W, HANDLE_H)
+        self.handle.setToolTip("Open / close the HandMode menu")
         self.handle.clicked.connect(self.toggle_expanded)
 
         panel = QFrame()
@@ -73,16 +103,25 @@ class Sidebar(QWidget):
 
         title = QLabel("HandMode")
         title.setObjectName("Title")
+        self.collapse_btn = QPushButton("›")
+        self.collapse_btn.setObjectName("Collapse")
+        self.collapse_btn.setFixedSize(36, 36)
+        self.collapse_btn.setToolTip("Collapse the menu")
+        self.collapse_btn.clicked.connect(self.collapse)
         self.mode_label = QLabel("Mode: Off")
         self.mode_label.setObjectName("Muted")
-        v.addWidget(title)
+        header = QHBoxLayout()
+        header.addWidget(title)
+        header.addStretch(1)
+        header.addWidget(self.collapse_btn)
+        v.addLayout(header)
         v.addWidget(self.mode_label)
 
         self.toggle = QPushButton()
         self.toggle.setObjectName("Toggle")
         self.toggle.clicked.connect(lambda: self.cfg.set("enabled", not self.cfg.get("enabled")))
         v.addWidget(self.toggle)
-        hint = QLabel("Ctrl+Alt+G turns it off anytime")
+        hint = QLabel("Ctrl+Alt+G turns it on / off anytime")
         hint.setObjectName("Muted")
         v.addWidget(hint)
 
@@ -109,11 +148,11 @@ class Sidebar(QWidget):
         v.addWidget(tip)
 
         v.addWidget(self._section("GESTURES"))
-        self.punch_box = QCheckBox("Punch to close tab")
+        self.punch_box = Switch("Punch to close tab")
         self.punch_box.toggled.connect(lambda on: self.cfg.set("punch_close_enabled", on))
-        self.osk_box = QCheckBox("Rock on = keyboard")
+        self.osk_box = Switch("Rock on = keyboard")
         self.osk_box.toggled.connect(lambda on: self.cfg.set("rock_on_keyboard_enabled", on))
-        self.hand_box = QCheckBox("Show my hand")
+        self.hand_box = Switch("Show my hand")
         self.hand_box.setToolTip("Draw what the camera sees, so you can check your gesture")
         self.hand_box.toggled.connect(lambda on: self.cfg.set("show_hand", on))
         v.addWidget(self.punch_box)
@@ -159,8 +198,17 @@ class Sidebar(QWidget):
         y = area.top() + (area.height() - HEIGHT) // 2
         return QRect(x, y, HANDLE_W + PANEL_W, HEIGHT)
 
+    def collapse(self) -> None:
+        if self.expanded:
+            self.toggle_expanded()
+
+    def expand(self) -> None:
+        if not self.expanded:
+            self.toggle_expanded()
+
     def toggle_expanded(self) -> None:
         self.expanded = not self.expanded
+        self.handle.setText(HANDLE_OPEN if self.expanded else HANDLE_CLOSED)
         self._anim.stop()
         self._anim.setStartValue(self.geometry())
         self._anim.setEndValue(self._rect(self.expanded))

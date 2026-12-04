@@ -36,6 +36,7 @@ class PointerClick:
         self._down_t = 0.0
         self._down_scale = 0.0  # tap: palm scale before the push
         self._frozen: Point | None = None
+        self._last_pos: Point | None = None  # last cursor we sent (for steadying)
         self._last_up_t = -1e9
 
     # helpers -----------------------------------------------------------
@@ -73,12 +74,22 @@ class PointerClick:
             last = self._history[-1][1] if self._history else (0.5, 0.5)
             events = self._release(self._down_t, last)
         self._frozen = None
+        self._last_pos = None
         self._history.clear()
         return events
 
     def update(self, f: HandFeatures) -> list[GestureEvent]:
         cfg = self.cfg
         pos = map_to_screen(f.cursor, cfg.get("frame_active_area", 0.7))
+        # Steady aim: as thumb and index close in on a pinch, the cursor slows down
+        # (``pinch_steady_gain`` of normal speed), so the target does not slide away
+        # while you pinch. The press then uses the position from just before.
+        approach = float(cfg.get("pinch_steady_from", 0.7))
+        if self._method is None and self._last_pos is not None and f.pinch < approach:
+            gain = float(cfg.get("pinch_steady_gain", 0.3))
+            lx, ly = self._last_pos
+            pos = (lx + (pos[0] - lx) * gain, ly + (pos[1] - ly) * gain)
+        self._last_pos = pos
         self._history.append((f.t, pos, f.palm_scale))
         method = cfg.get("click_method", "pinch")
 

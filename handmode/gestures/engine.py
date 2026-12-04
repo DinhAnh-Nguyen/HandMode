@@ -10,9 +10,10 @@ from handmode.core.state import ModeMachine
 from handmode.gestures.pointer import PointerClick
 from handmode.gestures.punch import Punch
 from handmode.gestures.rock_on import RockOn, is_rock_on
-from handmode.gestures.scroll import FistScroll
+from handmode.gestures.scroll import ThumbScroll
 from handmode.gestures.scrub import Scrub
 from handmode.gestures.snap import SwipeSnap
+from handmode.gestures.thumbs import thumb_pose
 from handmode.gestures.zoom import TwoHandZoom
 from handmode.vision.features import FeatureExtractor
 
@@ -25,7 +26,7 @@ class GestureEngine:
         mc, beta = cfg.get("one_euro_min_cutoff", 1.0), cfg.get("one_euro_beta", 0.01)
         self._fx = {"Right": FeatureExtractor(mc, beta), "Left": FeatureExtractor(mc, beta)}
         self.pointer = PointerClick(cfg)
-        self.scroll = FistScroll(cfg)
+        self.scroll = ThumbScroll(cfg)
         self.zoom = TwoHandZoom(cfg)
         self.punch = Punch(cfg)
         self.rock_on = RockOn(cfg)
@@ -64,7 +65,10 @@ class GestureEngine:
         right, left = feats.get(main), feats.get(other)
 
         events: list[GestureEvent] = []
-        changed = self.modes.update(bool(self.cfg.get("enabled", True)), right, left, frame.t)
+        main_hand = self._hands.get(main)
+        thumb = thumb_pose(main_hand) if main_hand is not None else None
+        enabled = bool(self.cfg.get("enabled", True))
+        changed = self.modes.update(enabled, right, left, frame.t, thumb)
         mode = self.modes.mode
         if changed:
             events.append(changed)
@@ -90,8 +94,7 @@ class GestureEngine:
             if not is_rock_on(right):
                 events += self.pointer.update(right)
         elif mode is Mode.SCROLL and right:
-            events += self.punch.update(right)
-            events += self.scroll.update(right)
+            events += self.scroll.update(thumb, frame.t)
         elif mode is Mode.SCRUB and main in self._hands:
             events += self.scrub.update(self._hands[main], frame.t)
         elif mode is Mode.ZOOM and right and left:

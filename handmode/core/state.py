@@ -3,6 +3,7 @@
 Debounced so one bad camera frame cannot flip the mode:
 - OFF (disabled / panic) always applies at once.
 - Entering POINTER from OFF or IDLE is instant (no delay when you raise your hand).
+- Thumbs up/down = SCROLL, thumb left/right = SCRUB, a pinch always stays POINTER.
 - Any other change must hold for ``mode_switch_ms`` (SCROLL/ZOOM/SCRUB: ``mode_enter_ms``).
 - Losing the hand only drops to IDLE after ``hand_lost_ms`` (MediaPipe often drops a
   frame or two), so a click or drag is not cut off by a single missed frame.
@@ -34,9 +35,13 @@ class ModeMachine:
         right: HandFeatures | None,
         left: HandFeatures | None,
         t: float,
+        thumb: str | None = None,
     ) -> GestureEvent | None:
-        """Returns a mode.changed event when the mode changes, else None."""
-        want = self._pick(enabled, right, left)
+        """Returns a mode.changed event when the mode changes, else None.
+
+        ``thumb`` is the main hand's thumb pose from ``gestures.thumbs.thumb_pose``.
+        """
+        want = self._pick(enabled, right, left, thumb)
         if want is self.mode:
             self._candidate = None
             return None
@@ -58,7 +63,13 @@ class ModeMachine:
         old, self.mode = self.mode, want
         return GestureEvent("mode.changed", t, {"old": old.name, "new": want.name})
 
-    def _pick(self, enabled: bool, right: HandFeatures | None, left: HandFeatures | None) -> Mode:
+    def _pick(
+        self,
+        enabled: bool,
+        right: HandFeatures | None,
+        left: HandFeatures | None,
+        thumb: str | None = None,
+    ) -> Mode:
         if not enabled:
             return Mode.OFF
         if (
@@ -71,8 +82,10 @@ class ModeMachine:
             return Mode.ZOOM
         if right is None:
             return Mode.IDLE
-        if right.fingers_up[0] and right.is_fist:
-            return Mode.SCRUB  # thumb out, rest curled (checked before fist)
-        if right.is_fist:
+        if right.pinch < self._ms("pinch_up", 0.45):
+            return Mode.POINTER  # pinching (or about to): never switch away mid-click
+        if thumb in ("up", "down"):
             return Mode.SCROLL
+        if thumb in ("left", "right"):
+            return Mode.SCRUB
         return Mode.POINTER

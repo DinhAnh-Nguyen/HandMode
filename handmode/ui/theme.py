@@ -23,9 +23,9 @@ STYLESHEET = f"""
 QWidget {{ color: {TEXT}; font-family: 'Segoe UI'; font-size: 10pt; }}
 #Panel {{ background: {BG}; border: 1px solid #2c303a; border-top-left-radius: 14px;
          border-bottom-left-radius: 14px; }}
-#Handle {{ background: {BG}; border: 1px solid #2c303a; border-right: none;
-          border-top-left-radius: 10px; border-bottom-left-radius: 10px; font-size: 14pt; }}
-#Handle:hover {{ background: {PANEL}; }}
+#Handle {{ background: {ACCENT}; border: none; color: white; font-size: 13pt;
+          border-top-left-radius: 12px; border-bottom-left-radius: 12px; }}
+#Handle:hover {{ background: #3b74e0; }}
 #Title {{ font-size: 13pt; font-weight: 600; }}
 #Muted {{ color: {MUTED}; font-size: 9pt; }}
 #Section {{ color: {MUTED}; font-size: 8pt; font-weight: 600; letter-spacing: 1px; }}
@@ -37,5 +37,6 @@ QPushButton#Toggle {{ font-size: 11pt; font-weight: 600; text-align: center; pad
 QPushButton#Toggle[on="true"] {{ background: {ACCENT}; border-color: {ACCENT}; color: white; }}
 QPushButton#Seg {{ text-align: center; padding: 6px 4px; border-radius: 6px; }}
 QPushButton#Seg:checked {{ background: {ACCENT}; border-color: {ACCENT}; color: white; }}
-QCheckBox::indicator {{ width: 16px; height: 16px; }}
+QPushButton#Switch {{ padding: 8px 60px 8px 12px; }}
+QPushButton#Collapse {{ text-align: center; padding: 0; font-size: 16pt; border-radius: 18px; }}
 """

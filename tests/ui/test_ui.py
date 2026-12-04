@@ -124,3 +124,25 @@ def test_ghost_hand_fades_smoothly():
     for _ in range(30):
         g.step(0.55, 0.016)
     assert g.alpha == pytest.approx(0.55)
+
+
+def test_sidebar_collapses_and_reopens(ui):
+    _, _, built = ui
+    sb = built.sidebar
+    assert not sb.expanded
+    sb.handle.click()
+    assert sb.expanded
+    sb.collapse_btn.click()
+    assert not sb.expanded
+    sb.collapse_btn.click()  # already collapsed: stays collapsed
+    assert not sb.expanded
+    sb.handle.click()
+    assert sb.expanded
+
+
+def test_switch_rows_toggle_config(ui):
+    _, cfg, built = ui
+    built.sidebar.punch_box.click()
+    assert cfg.get("punch_close_enabled") is True
+    built.sidebar.punch_box.click()
+    assert cfg.get("punch_close_enabled") is False
