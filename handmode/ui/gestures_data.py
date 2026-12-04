@@ -87,7 +87,8 @@ GESTURES: list[GestureInfo] = [
     GestureInfo(
         "Punch",
         "Push a fist quickly toward the screen",
-        "Closes the tab (Ctrl+W). Open your hand within 0.3 s to cancel",
+        "Closes the tab (Ctrl+W) or the window (Alt+F4), pick in the sidebar. "
+        "Open your hand within 0.3 s to cancel",
         1,
         pose="fist",
         motion="toward",

@@ -109,6 +109,14 @@ def test_punch_closes_tab_after_cancel_window() -> None:
     assert len(confirm) == 1 and confirm[0].data["target"] == "tab"
 
 
+def test_punch_closes_window_when_set() -> None:
+    hands = [[make_hand((0.5, 0.5), "fist")] for _ in range(5)] + _punch_frames()
+    hands += [[make_hand((0.5, 0.5), "fist", scale=0.17)] for _ in range(15)]
+    _, events = run(frames_of(hands), punch_target="window")
+    confirm = [e for e in events if e.name == "close.confirm"]
+    assert len(confirm) == 1 and confirm[0].data["target"] == "window"
+
+
 def test_open_palm_cancels_punch() -> None:
     hands = [[make_hand((0.5, 0.5), "fist")] for _ in range(5)] + _punch_frames()
     hands += [[make_hand((0.5, 0.5), "open")] for _ in range(15)]

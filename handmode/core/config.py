@@ -37,7 +37,8 @@ DEFAULTS: dict[str, Any] = {
     "keyboard_prompt_enabled": True,
     "voice_typing_enabled": True,
     "typing_prompt_window_s": 2.0,
-    "punch_close_enabled": False,
+    "punch_close_enabled": True,
+    "punch_target": "tab",  # what one punch closes: "tab" or "window"
     "camera_index": 0,
     "handedness": "right",
     "custom_gestures": [],

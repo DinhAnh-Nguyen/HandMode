@@ -142,10 +142,14 @@ def test_sidebar_collapses_and_reopens(ui):
 
 def test_switch_rows_toggle_config(ui):
     _, cfg, built = ui
-    built.sidebar.punch_box.click()
-    assert cfg.get("punch_close_enabled") is True
+    assert cfg.get("punch_close_enabled") is True  # on by default
+    built.sidebar.punch_buttons["window"].click()
+    assert cfg.get("punch_target") == "window"
     built.sidebar.punch_box.click()
     assert cfg.get("punch_close_enabled") is False
+    assert not built.sidebar.punch_buttons["tab"].isEnabled()  # greyed out while off
+    built.sidebar.punch_box.click()
+    assert cfg.get("punch_close_enabled") is True
 
 
 def test_typing_bubble_shows_sends_and_hides(ui, app):

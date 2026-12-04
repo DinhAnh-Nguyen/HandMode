@@ -36,7 +36,7 @@ HANDLE_W = 40
 HANDLE_H = 120
 HANDLE_CLOSED = "✋\n\n‹"  # click to open
 HANDLE_OPEN = "✋\n\n›"  # click to close
-HEIGHT = 800
+HEIGHT = 840
 
 # Click methods that are wired up (tap landed in PR #8).
 AVAILABLE_CLICK_METHODS = {"pinch", "tap", "both"}
@@ -152,8 +152,21 @@ class Sidebar(QWidget):
         v.addWidget(tip)
 
         v.addWidget(self._section("GESTURES"))
-        self.punch_box = Switch("Punch to close tab")
+        self.punch_box = Switch("Punch to close")
+        self.punch_box.setToolTip("Punch toward the camera. Open your hand fast to cancel")
         self.punch_box.toggled.connect(lambda on: self.cfg.set("punch_close_enabled", on))
+        self.punch_group = QButtonGroup(self)
+        self.punch_buttons: dict[str, QPushButton] = {}
+        punch_seg = QHBoxLayout()
+        punch_seg.setSpacing(4)
+        for target in ("tab", "window"):
+            b = QPushButton(f"Close {target}")
+            b.setObjectName("Seg")
+            b.setCheckable(True)
+            b.clicked.connect(lambda _=False, tt=target: self.cfg.set("punch_target", tt))
+            self.punch_group.addButton(b)
+            self.punch_buttons[target] = b
+            punch_seg.addWidget(b)
         self.osk_box = Switch("Rock on = keyboard")
         self.osk_box.toggled.connect(lambda on: self.cfg.set("rock_on_keyboard_enabled", on))
         self.typing_box = Switch("Typing helper")
@@ -163,6 +176,7 @@ class Sidebar(QWidget):
         self.hand_box.setToolTip("Draw what the camera sees, so you can check your gesture")
         self.hand_box.toggled.connect(lambda on: self.cfg.set("show_hand", on))
         v.addWidget(self.punch_box)
+        v.addLayout(punch_seg)
         v.addWidget(self.osk_box)
         v.addWidget(self.hand_box)
         v.addWidget(self.typing_box)
@@ -244,6 +258,11 @@ class Sidebar(QWidget):
         self.toggle.setProperty("on", "true" if on else "false")
         self.toggle.style().unpolish(self.toggle)
         self.toggle.style().polish(self.toggle)
+        target = self.cfg.get("punch_target", "tab")
+        if target in self.punch_buttons:
+            self.punch_buttons[target].setChecked(True)
+        for b in self.punch_buttons.values():
+            b.setEnabled(bool(self.cfg.get("punch_close_enabled")))
         method = self.cfg.get("click_method", "pinch")
         if method in self.method_buttons:
             self.method_buttons[method].setChecked(True)
