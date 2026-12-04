@@ -1,0 +1,192 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from handmode.core.config import DEFAULTS
+from handmode.core.contracts import GestureEvent, Hand, HandFrame, Mode
+from handmode.gestures.engine import GestureEngine
+from handmode.vision.fake_tracker import FakeTracker
+from handmode.vision.features import FeatureExtractor
+from handmode.vision.synth import hand_landmarks, make_hand
+
+FIXTURES = Path(__file__).parent.parent / "fixtures"
+
+
+class Cfg:
+    def __init__(self, **overrides: object) -> None:
+        self.values = {**DEFAULTS, "punch_close_enabled": True, **overrides}
+
+    def get(self, key: str, default: object = None) -> object:
+        return self.values.get(key, default)
+
+
+def run(frames: list[HandFrame], **cfg: object) -> tuple[GestureEngine, list[GestureEvent]]:
+    out: list[GestureEvent] = []
+    engine = GestureEngine(Cfg(**cfg), out.append)
+    for f in frames:
+        engine.process(f)
+    return engine, out
+
+
+def names(events: list[GestureEvent]) -> list[str]:
+    return [e.name for e in events]
+
+
+def frames_of(hands_per_frame: list[list[Hand]], dt: float = 1 / 30) -> list[HandFrame]:
+    return [HandFrame(t=i * dt, hands=h) for i, h in enumerate(hands_per_frame)]
+
+
+def test_synthetic_poses_classify() -> None:
+    fx = FeatureExtractor()
+    assert fx(make_hand((0.5, 0.5), "fist"), 0.0).is_fist
+    assert fx(make_hand((0.5, 0.5), "open"), 0.1).is_open_palm
+    point = fx(make_hand((0.5, 0.5), "point"), 0.2)
+    assert point.fingers_up[1] and not point.is_fist and not point.is_open_palm
+
+
+def test_pointing_moves_cursor_without_delay() -> None:
+    frames = frames_of([[make_hand((0.3 + i * 0.01, 0.5), "point")] for i in range(5)])
+    engine, events = run(frames)
+    assert engine.modes.mode is Mode.POINTER
+    assert names(events)[:2] == ["mode.changed", "cursor.move"]  # first frame already moves
+
+
+def test_pinch_clicks_with_frozen_cursor() -> None:
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
+    hands += [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(3)]
+    hands += [[make_hand((0.5, 0.5), "point")] for _ in range(3)]
+    _, events = run(frames_of(hands))
+    n = names(events)
+    assert n.count("click.down") == 1 and n.count("click.up") == 1
+    assert n.index("click.down") < n.index("click.up")
+
+
+def test_losing_hand_mid_pinch_releases_button() -> None:
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(5)]
+    hands += [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(2)]
+    hands += [[] for _ in range(2)]
+    _, events = run(frames_of(hands))
+    assert names(events).count("click.up") == 1
+
+
+def test_pinch_fixture_from_bootstrap() -> None:
+    _, events = run(list(FakeTracker(FIXTURES / "pinch_basic.jsonl")))
+    assert "click.down" in names(events) and "click.up" in names(events)
+
+
+def test_fist_moving_up_scrolls_up() -> None:
+    hands = [[make_hand((0.5, 0.7 - i * 0.03), "fist")] for i in range(10)]
+    _, events = run(frames_of(hands))
+    scrolls = [e.data["dy"] for e in events if e.name == "scroll"]
+    assert scrolls and all(dy > 0 for dy in scrolls)
+
+
+def test_fist_scroll_fixture() -> None:
+    _, events = run(list(FakeTracker(FIXTURES / "fist_scroll.jsonl")))
+    assert "scroll" in names(events)
+
+
+def test_two_open_hands_apart_zoom_in() -> None:
+    hands = [
+        [
+            make_hand((0.5 + 0.1 + i * 0.02, 0.5), "open", handedness="Right"),
+            make_hand((0.5 - 0.1 - i * 0.02, 0.5), "open", handedness="Left"),
+        ]
+        for i in range(10)
+    ]
+    engine, events = run(frames_of(hands))
+    assert engine.modes.mode is Mode.ZOOM
+    deltas = [e.data["delta"] for e in events if e.name == "zoom"]
+    assert deltas and all(d > 0 for d in deltas)
+
+
+def _punch_frames(start: int = 0) -> list[list[Hand]]:
+    # fist growing 40% in ~100 ms = punch toward the camera
+    return [
+        [make_hand((0.5, 0.5), "fist", scale=0.12 * (1 + 0.13 * i))]
+        for i in range(start, start + 4)
+    ]
+
+
+def test_punch_closes_tab_after_cancel_window() -> None:
+    hands = [[make_hand((0.5, 0.5), "fist")] for _ in range(5)] + _punch_frames()
+    hands += [[make_hand((0.5, 0.5), "fist", scale=0.17)] for _ in range(15)]
+    _, events = run(frames_of(hands))
+    confirm = [e for e in events if e.name == "close.confirm"]
+    assert names(events).count("close.pending") == 1
+    assert len(confirm) == 1 and confirm[0].data["target"] == "tab"
+
+
+def test_open_palm_cancels_punch() -> None:
+    hands = [[make_hand((0.5, 0.5), "fist")] for _ in range(5)] + _punch_frames()
+    hands += [[make_hand((0.5, 0.5), "open")] for _ in range(15)]
+    _, events = run(frames_of(hands))
+    assert "close.cancel" in names(events) and "close.confirm" not in names(events)
+
+
+def test_turning_off_cancels_pending_close() -> None:
+    out: list[GestureEvent] = []
+    cfg = Cfg()
+    engine = GestureEngine(cfg, out.append)
+    hands = [[make_hand((0.5, 0.5), "fist")] for _ in range(5)] + _punch_frames()
+    frames = frames_of(hands)
+    for f in frames:
+        engine.process(f)
+    assert "close.pending" in names(out)
+    cfg.values["enabled"] = False  # panic hotkey
+    t = frames[-1].t
+    for i in range(1, 15):
+        engine.process(HandFrame(t=t + i / 30, hands=hands[-1]))
+    assert "close.cancel" in names(out) and "close.confirm" not in names(out)
+
+
+def test_punch_disabled_by_config() -> None:
+    hands = [[make_hand((0.5, 0.5), "fist")] for _ in range(5)] + _punch_frames()
+    _, events = run(frames_of(hands), punch_close_enabled=False)
+    assert "close.pending" not in names(events)
+
+
+def test_rock_on_toggles_keyboard_once() -> None:
+    rock = Hand(hand_landmarks((0.5, 0.5), 0.12, (False, True, False, False, True)), "Right", 0.95)
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(3)] + [[rock] for _ in range(20)]
+    _, events = run(frames_of(hands))
+    assert names(events).count("keyboard.toggle") == 1
+
+
+def test_disabled_means_off_and_no_events() -> None:
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(5)]
+    engine, events = run(frames_of(hands), enabled=False)
+    assert engine.modes.mode is Mode.OFF and events == []
+
+
+def _tap_hands() -> list[list[Hand]]:
+    still = [[make_hand((0.5, 0.5), "point", scale=0.12)] for _ in range(8)]
+    push = [[make_hand((0.5, 0.5), "point", scale=s)] for s in (0.125, 0.135, 0.145)]
+    back = [[make_hand((0.5, 0.5), "point", scale=s)] for s in (0.13, 0.12, 0.12, 0.12)]
+    return still + push + back
+
+
+def test_tap_clicks_like_a_touchscreen() -> None:
+    _, events = run(frames_of(_tap_hands()), click_method="tap")
+    downs = [e for e in events if e.name == "click.down"]
+    assert len(downs) == 1 and downs[0].data["method"] == "tap"
+    assert names(events).count("click.up") == 1
+    assert names(events).index("click.down") < names(events).index("click.up")
+
+
+def test_tap_ignored_when_method_is_pinch() -> None:
+    _, events = run(frames_of(_tap_hands()), click_method="pinch")
+    assert "click.down" not in names(events)
+
+
+def test_both_methods_accept_pinch_and_tap() -> None:
+    pinch = [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(3)]
+    release = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
+    _, events = run(frames_of(_tap_hands() + release + pinch + release), click_method="both")
+    methods = [e.data["method"] for e in events if e.name == "click.down"]
+    assert methods == ["tap", "pinch"]
+
+
+def test_tap_fixture_from_bootstrap() -> None:
+    _, events = run(list(FakeTracker(FIXTURES / "tap_basic.jsonl")), click_method="tap")
+    assert "click.down" in names(events) and "click.up" in names(events)

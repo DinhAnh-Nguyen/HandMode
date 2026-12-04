@@ -1,0 +1,68 @@
+"""Turns a raw Hand into HandFeatures (smoothed cursor, pinch, finger states...)."""
+
+from __future__ import annotations
+
+import math
+
+from handmode.core.contracts import Hand, HandFeatures, Point
+from handmode.vision.depth import INDEX_MCP, PINKY_MCP, WRIST, palm_scale
+from handmode.vision.filters import OneEuroFilter2D
+
+THUMB_IP, THUMB_TIP = 3, 4
+INDEX_TIP = 8
+# (tip, pip) for index, middle, ring, pinky
+FINGER_JOINTS = ((8, 6), (12, 10), (16, 14), (20, 18))
+
+
+def _dist(a: tuple[float, ...], b: tuple[float, ...]) -> float:
+    return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+def fingers_up(hand: Hand) -> tuple[bool, bool, bool, bool, bool]:
+    """A finger is up when its tip is farther from the wrist than its middle joint."""
+    lm = hand.landmarks
+    wrist = lm[WRIST]
+    # Thumb: tip farther from the pinky base than the thumb's IP joint.
+    thumb = _dist(lm[THUMB_TIP], lm[PINKY_MCP]) > _dist(lm[THUMB_IP], lm[PINKY_MCP]) * 1.1
+    others = tuple(_dist(lm[tip], wrist) > _dist(lm[pip], wrist) for tip, pip in FINGER_JOINTS)
+    return (thumb, others[0], others[1], others[2], others[3])
+
+
+def pinch_ratio(hand: Hand) -> float:
+    """Thumb tip to index tip distance divided by palm width (scale invariant)."""
+    lm = hand.landmarks
+    width = _dist(lm[INDEX_MCP], lm[PINKY_MCP]) or 1e-6
+    return _dist(lm[THUMB_TIP], lm[INDEX_TIP]) / width
+
+
+class FeatureExtractor:
+    """Stateful: keeps the cursor filter and previous position for velocity."""
+
+    def __init__(self, min_cutoff: float = 1.0, beta: float = 0.01) -> None:
+        self._filter = OneEuroFilter2D(min_cutoff, beta)
+        self._prev: tuple[float, Point] | None = None
+
+    def reset(self) -> None:
+        self._filter.reset()
+        self._prev = None
+
+    def __call__(self, hand: Hand, t: float) -> HandFeatures:
+        tip = hand.landmarks[INDEX_TIP]
+        cursor = self._filter((tip[0], tip[1]), t)
+        velocity: Point = (0.0, 0.0)
+        if self._prev is not None and t > self._prev[0]:
+            dt = t - self._prev[0]
+            velocity = ((cursor[0] - self._prev[1][0]) / dt, (cursor[1] - self._prev[1][1]) / dt)
+        self._prev = (t, cursor)
+
+        up = fingers_up(hand)
+        return HandFeatures(
+            t=t,
+            cursor=cursor,
+            pinch=pinch_ratio(hand),
+            palm_scale=palm_scale(hand),
+            fingers_up=up,
+            is_fist=not any(up[1:]),
+            is_open_palm=all(up),
+            velocity=velocity,
+        )

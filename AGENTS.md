@@ -188,6 +188,7 @@ class DepthProvider(Protocol):
 | `text.focus` / `text.blur` | `{rect}` | uia/focus |
 | `custom` | `{gesture_id, action}` | custom (Part 3) |
 | `keyboard.toggle` | `{}` | rock_on (index + pinky up) |
+| `hand.frame` | `{hands: [{landmarks: [[x, y], ...21], handedness}]}` raw normalized + mirrored (not mapped to the screen); `hands: []` when none. Max 30/s | gestures engine (every processed frame) |
 
 ---
 
@@ -262,20 +263,20 @@ fist scroll, side menu with on/off and help, panic hotkey.
 
 | WS | Task | Owner | Status |
 |---|---|---|---|
-| WS1 Core + Vision | contracts, bus, config, fake tracker/input, 3 fixtures (**do first**) | wasim822 (Claude A) | in progress |
-| WS1 | camera + MediaPipe tracker, mirroring, DPI awareness | | todo |
-| WS1 | One Euro filter, HandFeatures, palm-scale DepthProvider | | todo |
-| WS1 | ModeMachine (OFF/IDLE/POINTER/SCROLL), wake/sleep, panic hotkey | | todo |
-| WS2 Gestures | pointer recognizer + cursor mapping with edge margin (use center 70% of frame) | | todo |
-| WS2 | pinch click with hysteresis, freeze, drag, debounce | | todo |
-| WS2 | tap click via palm scale (touchscreen-style) | | todo |
-| WS2 | fist scroll | | todo |
-| WS3 Actions | `SendInput` backend, dispatcher, keymap parser (`"ctrl+w"`) | wasim822 (Claude A) | claimed |
+| WS1 Core + Vision | contracts, bus, config, fake tracker/input, 3 fixtures (**do first**) | wasim822 (Claude A) | done |
+| WS1 | camera + MediaPipe tracker, mirroring, DPI awareness | DinhAnh-Nguyen (Claude B) | in review |
+| WS1 | One Euro filter, HandFeatures, palm-scale DepthProvider | DinhAnh-Nguyen (Claude B) | in review |
+| WS1 | ModeMachine (OFF/IDLE/POINTER/SCROLL), wake/sleep, panic hotkey | DinhAnh-Nguyen (Claude B) | in review (no wake pose) |
+| WS2 Gestures | pointer recognizer + cursor mapping with edge margin (use center 70% of frame) | DinhAnh-Nguyen (Claude B) | in review |
+| WS2 | pinch click with hysteresis, freeze, drag, debounce | DinhAnh-Nguyen (Claude B) | in review |
+| WS2 | tap click via palm scale (touchscreen-style) | DinhAnh-Nguyen (Claude B) | in review |
+| WS2 | fist scroll | DinhAnh-Nguyen (Claude B) | in review |
+| WS3 Actions | `SendInput` backend, dispatcher, keymap parser (`"ctrl+w"`) | wasim822 (Claude A) | done |
 | WS3 | (stretch) UIA hover highlight data -> overlay | wasim822 (Claude A) | claimed |
-| WS4 UI | sidebar: enable toggle, click method switch (pinch/tap/both), Help, Settings | wasim822 (Claude A) | claimed |
-| WS4 | overlay: mode badge + click feedback dot (+ highlight rect when WS3 ready) | wasim822 (Claude A) | claimed |
-| WS4 | help page listing all gestures (generated from section 8 data) | wasim822 (Claude A) | claimed |
-| All | integration run + demo script | | todo |
+| WS4 UI | sidebar: enable toggle, click method switch (pinch/tap/both), Help, Settings | wasim822 (Claude A) | done |
+| WS4 | overlay: mode badge + click feedback dot (+ highlight rect when WS3 ready) | wasim822 (Claude A) | done |
+| WS4 | help page listing all gestures (generated from section 8 data) | wasim822 (Claude A) | done |
+| All | integration run + demo script | DinhAnh-Nguyen (Claude B) | in review (docs/demo.md; live tuning pending) |
 
 **Part 1 integration order:** WS1 contracts -> (WS2, WS3, WS4 in parallel on mocks)
 -> WS1 real tracker -> wire in `__main__.py` -> tune thresholds live.
@@ -284,10 +285,10 @@ fist scroll, side menu with on/off and help, panic hotkey.
 
 | WS | Task | Owner | Status |
 |---|---|---|---|
-| WS1 | two-hand tracking in features, ModeMachine adds SCRUB/ZOOM/TYPING | | todo |
+| WS1 | two-hand tracking in features, ModeMachine adds SCRUB/ZOOM/TYPING | DinhAnh-Nguyen (Claude B) | partly done (ZOOM mode) |
 | WS2 | scrub (thumb left/right, ramping rate) | | todo |
-| WS2 | two-hand zoom | | todo |
-| WS2 | punch close with countdown + cancel, double punch, undo close | | todo |
+| WS2 | two-hand zoom | DinhAnh-Nguyen (Claude B) | in review |
+| WS2 | punch close with countdown + cancel, double punch, undo close | DinhAnh-Nguyen (Claude B) | in review (300 ms cancel) |
 | WS2 | swipe-to-snap windows | | todo |
 | WS3 | UIA hover highlight + magnetic snap to button center | | todo |
 | WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | | todo |
@@ -318,6 +319,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 ## 10. Contract change log
 - v1: initial contracts (section 5).
 - v2: added `keyboard.toggle` event (rock-on gesture toggles the on-screen keyboard). Agreed in PR #2.
+- v3: added `hand.frame` event so the overlay can draw the tracked hand (setting `show_hand`). Proposed in PR #11.
 
 ---
 
