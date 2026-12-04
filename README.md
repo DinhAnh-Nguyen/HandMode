@@ -58,9 +58,25 @@ Docked to the right edge of the screen (click the handle to open it):
 
 - **Gestures ON / OFF**
 - **Click method:** Pinch, Tap or Both
-- **Punch to close tab** and **Rock on = keyboard** switches
-- **Gestures** (visual cheat sheet), **Settings** (every threshold, applied live, saved to
-  `%APPDATA%/HandMode/settings.json`), **Quit**
+- **Punch to close tab**, **Rock on = keyboard**, **Show my hand** and **Typing helper** switches
+- **Gestures** (visual cheat sheet), **Keybinds** (your own gestures, below), **Settings**
+  (every threshold, applied live, saved to `%APPDATA%/HandMode/settings.json`), **Quit**
+
+### Keybinds (custom gestures)
+
+Press **+ New gesture**, name it, pick an action, then **Record pose**: after a 3 s countdown
+it takes 5 samples of your hand (gesture mode is paused while recording, so nothing gets
+clicked). Action types:
+
+| Type | Example | Does |
+|---|---|---|
+| Key combo | `ctrl+shift+t` | presses the keys |
+| Open app | `notepad`, a file, a folder or an `https://` link | opens it |
+| Type text | `Thanks, talk soon!` | types it (any language) |
+| Macro | `keys:ctrl+l; text:github.com; keys:enter; wait:300` | runs the steps in order |
+
+Each row has an on/off switch, **Test** (runs the action now), **Edit** and **Delete**.
+**Export / Import** share your bindings as a JSON file.
 
 A click-through overlay shows the current mode, a ring at the cursor, click ripples, the
 hover glow and the "Closing tab..." countdown.

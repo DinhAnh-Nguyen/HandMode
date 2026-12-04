@@ -31,6 +31,9 @@ class FakeInput:
     def keys(self, combo: str) -> None:
         self._log("keys", combo)
 
+    def type_text(self, text: str) -> None:
+        self._log("type_text", text)
+
     def names(self) -> list[str]:
         return [name for name, _ in self.calls]
 
