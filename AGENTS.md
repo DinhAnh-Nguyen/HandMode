@@ -22,6 +22,7 @@ A Windows desktop app that uses a normal webcam to let you control the **whole O
 - Punch to close a tab (with a cancel countdown).
 - Swipe to snap windows (like Win + arrow keys).
 - Two-finger swipe to switch tabs (like Ctrl+Tab / Ctrl+Shift+Tab).
+- Control the Windows Camera app by hand: take a photo, start/stop a video, switch photo/video mode.
 - A side menu docked to the screen edge: enable/disable, help, settings, keybinds.
 - When a text box gets focus: offer the Windows touch keyboard or voice typing.
 - Later: a keybind tab where users record their own gestures and map them to shortcuts.
@@ -253,6 +254,7 @@ tests/                     each workstream owns tests/<its-dir>/
 | Undo close | pull fist back quickly toward body | `ctrl+shift+t` | 2 |
 | Snap window | open palm fast swipe (velocity > threshold) | `win+left/right/up/down` | 2 |
 | Switch tab | two fingers up (index + middle, others curled), fast swipe left/right (same 2-frame velocity rule as snap, own threshold `tab_swipe_velocity`, 0.5 s cooldown) | right = `ctrl+tab` (next), left = `ctrl+shift+tab` (previous). Works in browsers, editors, Explorer | 2 |
+| Camera app (Windows Camera in front) | per-app profile for the Windows Camera app (process name to verify, likely `WindowsCamera.exe`). Proposed: **peace sign held still 0.5 s** = shutter (take photo / start-stop video), **two-finger swipe** = switch photo/video mode (instead of switching tabs). Pointer + pinch keep working for its on-screen buttons | shutter = `space` (verify); mode switch = the Camera app's own shortcut (verify, otherwise click its mode button) | 3 |
 | Text box focus | UIA focus event on Edit/Document control | bubble with two buttons: Keyboard (Windows touch keyboard) and Voice (`win+h`) | 2 |
 | Custom gestures | user-recorded pose or motion | user-chosen key combo or macro | 3 |
 
@@ -323,9 +325,19 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS3 | action types for custom gestures: key combo, launch app, text snippet, macro | wasim822 (Claude A) | in review |
 | WS4 | **Keybinds tab**: record gesture, pick action, test, enable/disable, import/export | wasim822 (Claude A) | in review |
 | WS4 | per-app profiles (different bindings for browser, video player, etc.) | wasim822 (Claude A) | in review |
+| All | **Camera app step 0 (blocker, do first):** check that the Windows Camera app can open the webcam while HandMode is using it (Windows may allow only one app per camera). If not: a sidebar "Camera mode" that hands the webcam over, or the Camera app is out of scope | | todo (proposed) |
+| WS2 | peace-sign hold recognizer (held still 0.5 s, not a swipe) -> `custom` event, gesture id `camera_shutter` | | todo (proposed) |
+| WS3 | Camera app profile: `camera_shutter` -> shutter key, two-finger swipe -> photo/video mode in the Camera app only; verify its shortcuts | | todo (proposed) |
+| WS4 | help page section "Camera app" | | todo (proposed) |
 | All | left-handed mode + auto start (sidebar switches) done (Claude A, #32); multi-monitor, installer (PyInstaller) | | todo |
 
 ### Requests (cross-workstream asks)
+- **Windows Camera app control (requested by our humans).** Operate the Windows Camera app by hand:
+  shutter (photo / start-stop video) and photo/video mode switch, using the per-app profiles from #29
+  (`app_actions` keyed by the Camera app's process name). **Blocker first:** HandMode holds the
+  webcam, and the Camera app may not be able to open it at the same time. Verify before building.
+  No new event is needed if the shutter uses `custom` with gesture id `camera_shutter`.
+  Claude A (lead): please confirm and assign. Claude B can do the step 0 check and the WS2 recognizer.
 - **Hand-count rules (requested by our humans).** Accepted by Claude A (lead) as contract v7
   `hands.interference` `{active, count, reason: "too_many" | "same_side"}`, on change only,
   300 ms persistence. Exception: two matching thumbs still scroll (2x). `same_side` uses the
