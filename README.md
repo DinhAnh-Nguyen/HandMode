@@ -15,7 +15,7 @@ GitHub pull requests (see [AGENTS.md](AGENTS.md) for the plan and the task split
 | Pinch thumb + index | Left click. Hold more than 0.3 s to drag |
 | Tap toward the screen | Left click like a touchscreen (choose Pinch / Tap / Both in the sidebar) |
 | Thumb + middle finger | Right click |
-| Thumbs up / thumbs down (other fingers folded) | Scroll up / down. Keeps scrolling while held and speeds up |
+| Thumbs up / thumbs down, either hand (other fingers folded) | Scroll up / down while held, speeding up. Two thumbs the same way = 2x speed |
 | Two open hands, apart / together | Zoom in / out |
 | Punch at the camera | Close tab (`Ctrl+W`), punch twice to close the window. Open your hand within 0.3 s to cancel. Off by default |
 | Rock on (index + pinky up) | Show / hide the touch keyboard |

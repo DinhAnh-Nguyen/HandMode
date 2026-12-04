@@ -146,3 +146,37 @@ def test_switch_rows_toggle_config(ui):
     assert cfg.get("punch_close_enabled") is True
     built.sidebar.punch_box.click()
     assert cfg.get("punch_close_enabled") is False
+
+
+def test_typing_bubble_shows_sends_and_hides(ui, app):
+    bus, cfg, built = ui
+    bubble = built.typing
+    sent = []
+    bus.subscribe("keyboard.toggle", sent.append)
+    bus.subscribe("voice.toggle", sent.append)
+    built.bridge.inject(GestureEvent("text.focus", 0, {"rect": [200, 300, 400, 40]}))
+    assert not bubble.isVisible()  # focused by the real mouse/keyboard: no prompt
+    built.bridge.inject(GestureEvent("click.down", 0, {"x": 0.2, "y": 0.3, "method": "pinch"}))
+    built.bridge.inject(GestureEvent("text.focus", 0, {"rect": [200, 300, 400, 40]}))
+    assert bubble.isVisible()
+    x, y = bubble.place([200, 300, 400, 40])
+    assert y > 300 / bubble.devicePixelRatioF()  # below the box
+    bubble.keyboard_btn.click()
+    bubble.voice_btn.click()
+    bus.dispatch_pending()
+    assert [e.name for e in sent] == ["keyboard.toggle", "voice.toggle"]
+    bubble.close_btn.click()
+    assert not bubble.isVisible()
+    built.bridge.inject(GestureEvent("text.focus", 0, {"rect": [200, 300, 400, 40]}))
+    assert not bubble.isVisible()  # dismissed for this box
+    built.bridge.inject(GestureEvent("text.focus", 0, {"rect": [10, 10, 100, 30]}))
+    assert bubble.isVisible()  # a new box shows it again
+    built.bridge.inject(GestureEvent("text.blur", 0, {}))
+    assert not bubble.isVisible()
+
+
+def test_sidebar_typing_switch(ui):
+    _, cfg, built = ui
+    built.sidebar.typing_box.click()
+    assert cfg.get("keyboard_prompt_enabled") is False
+    assert cfg.get("voice_typing_enabled") is False

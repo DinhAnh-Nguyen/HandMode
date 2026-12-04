@@ -99,3 +99,11 @@ def test_magnetic_snap_pulls_toward_small_target_only():
     moves = [args for name, args in fake.calls if name == "move_cursor"]
     assert moves[0] == (428, 214)
     assert moves[1:] == [(100, 50), (410, 210), (410, 210)]
+
+
+def test_voice_toggle_presses_win_h():
+    bus, fake, cfg, *_ = setup()
+    send(bus, "voice.toggle")
+    cfg.set("voice_typing_enabled", False)
+    send(bus, "voice.toggle")
+    assert fake.calls == [("keys", ("win+h",))]

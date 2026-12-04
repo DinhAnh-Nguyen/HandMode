@@ -393,3 +393,33 @@ def test_cursor_steadies_while_closing_a_pinch() -> None:
 
     open_step, closing_step = step(0.0), step(0.75)  # 0.75 pinch: ratio about 0.5
     assert closing_step < open_step * 0.5
+
+
+def _left(hand: Hand, dx: float = -0.3) -> Hand:
+    """Same pose moved to the user's left side of the frame."""
+    return Hand([(x + dx, y, z) for x, y, z in hand.landmarks], "Left", hand.score)
+
+
+def test_thumbs_scroll_with_the_other_hand_while_main_hand_points() -> None:
+    hands = [[make_hand((0.7, 0.5), "point"), _left(_thumb_hand("down"))] for _ in range(20)]
+    engine, events = run(frames_of(hands))
+    sc = _scrolls(events)
+    assert engine.modes.mode is Mode.SCROLL
+    assert sc and all(e.data["dy"] < 0 for e in sc)
+
+
+def test_two_thumbs_up_scroll_twice_as_fast() -> None:
+    one = sum(e.data["dy"] for e in _scrolls(run(frames_of(
+        [[_thumb_hand("up", (0.7, 0.5))] for _ in range(45)]))[1]))  # fmt: skip
+    two = sum(e.data["dy"] for e in _scrolls(run(frames_of(
+        [[_thumb_hand("up", (0.7, 0.5)), _left(_thumb_hand("up", (0.7, 0.5)))]
+         for _ in range(45)]))[1]))  # fmt: skip
+    assert two > one * 1.6
+
+
+def test_thumbs_up_and_down_together_do_not_scroll() -> None:
+    hands = [
+        [_thumb_hand("up", (0.7, 0.5)), _left(_thumb_hand("down", (0.7, 0.5)))] for _ in range(20)
+    ]
+    _, events = run(frames_of(hands))
+    assert not _scrolls(events)

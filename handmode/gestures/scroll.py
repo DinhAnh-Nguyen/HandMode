@@ -1,5 +1,6 @@
 """Thumb scroll: thumbs up scrolls up, thumbs down scrolls down.
 
+Works with either hand; two thumbs pointing the same way scroll twice as fast.
 Scrolls one notch at once when the pose starts, then keeps scrolling while held,
 speeding up from ``scroll_min_notches_s`` to ``scroll_max_notches_s`` over
 ``scroll_ramp_s`` (times ``scroll_speed``).
@@ -37,7 +38,8 @@ class ThumbScroll:
         speed = float(self.cfg.get("scroll_speed", 1.0))
         return (lo + (hi - lo) * min(held_s / ramp, 1.0)) * speed
 
-    def update(self, direction: str | None, t: float) -> list[GestureEvent]:
+    def update(self, direction: str | None, t: float, hands: int = 1) -> list[GestureEvent]:
+        """``hands``: how many hands show the thumb (2 = double speed)."""
         sign = {"up": 1, "down": -1}.get(direction or "", 0)
         if sign == 0:
             self.reset()
@@ -47,7 +49,7 @@ class ThumbScroll:
             return [GestureEvent("scroll", t, {"dy": sign * NOTCH})]
         dt = max(t - self._last_t, 0.0)
         self._last_t = t
-        self._acc += self.rate(t - self._start_t) * NOTCH * dt
+        self._acc += self.rate(t - self._start_t) * NOTCH * dt * max(1, min(hands, 2))
         whole = int(self._acc)
         if whole <= 0:
             return []

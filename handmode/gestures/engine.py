@@ -58,6 +58,24 @@ class GestureEngine:
                 fx.reset()
         return out
 
+    def _thumbs(self, main: str, other: str) -> tuple[str | None, int]:
+        """Thumb pose from either hand: (pose, how many hands show it).
+
+        One hand works on its own, either hand. Two thumbs the same way count
+        double (faster scroll). Two thumbs that disagree cancel out. Scroll only
+        reads up/down; for scrub (left/right) the main hand wins.
+        """
+        poses = [thumb_pose(h) for side in (main, other) if (h := self._hands.get(side))]
+        poses = [p for p in poses if p]
+        if not poses:
+            return None, 0
+        vertical = [p for p in poses if p in ("up", "down")]
+        if vertical:
+            if len(set(vertical)) > 1:
+                return None, 0  # one up, one down: ambiguous
+            return vertical[0], len(vertical)
+        return poses[0], 1
+
     def process(self, frame: HandFrame) -> list[GestureEvent]:
         feats = self._features(frame)
         main = "Left" if self.cfg.get("handedness", "right") == "left" else "Right"
@@ -65,8 +83,7 @@ class GestureEngine:
         right, left = feats.get(main), feats.get(other)
 
         events: list[GestureEvent] = []
-        main_hand = self._hands.get(main)
-        thumb = thumb_pose(main_hand) if main_hand is not None else None
+        thumb, thumb_hands = self._thumbs(main, other)
         enabled = bool(self.cfg.get("enabled", True))
         changed = self.modes.update(enabled, right, left, frame.t, thumb)
         mode = self.modes.mode
@@ -94,7 +111,7 @@ class GestureEngine:
             if not is_rock_on(right):
                 events += self.pointer.update(right)
         elif mode is Mode.SCROLL and right:
-            events += self.scroll.update(thumb, frame.t)
+            events += self.scroll.update(thumb, frame.t, hands=thumb_hands)
         elif mode is Mode.SCRUB and main in self._hands:
             events += self.scrub.update(self._hands[main], frame.t)
         elif mode is Mode.ZOOM and right and left:
