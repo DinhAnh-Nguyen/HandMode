@@ -16,7 +16,9 @@ A Windows desktop app that uses a normal webcam to let you control the **whole O
   The user switches between the two in settings so we can compare which works better.
 - Make a fist and move up/down to scroll the page.
 - Thumb left/right to scrub video (starts slow, speeds up the longer you hold).
-- Two hands pulling apart / pushing together to zoom.
+- Two hands pulling apart / pushing together to zoom. Two hands in view = zoom only (no pointer).
+- More than two hands, or two hands on the same side, = interference: nothing registers and the
+  overlay asks the extra person to put their hand away.
 - Punch to close a tab (with a cancel countdown).
 - Swipe to snap windows (like Win + arrow keys).
 - Two-finger swipe to switch tabs (like Ctrl+Tab / Ctrl+Shift+Tab).
@@ -244,6 +246,8 @@ tests/                     each workstream owns tests/<its-dir>/
 | Hover highlight | UIA element under cursor that is a button/link | glowing rect in overlay; optional "magnetic" snap to center | 1 (stretch) / 2 |
 | Scrub | thumb extended pointing left or right, other fingers curled | repeat `left`/`right` key; rate ramps 2 Hz -> 10 Hz over 2 s | 2 |
 | Zoom | two open hands, distance between them changes | `ctrl+wheel` proportional to change | 2 |
+| Two hands = zoom only | exactly 2 hands in view, one left + one right | **only zoom can run.** No cursor move, click, scroll, scrub, punch, snap, tab switch or rock-on while both hands are visible. If the pinch button is held when the 2nd hand appears, release it. Not both open = idle (nothing happens) | 2 |
+| Interference | more than 2 hands in view (tracker `num_hands` >= 3), or 2 hands with the same handedness | **nothing registers** (mode goes IDLE, any held button is released) and the overlay shows "Too many hands: someone please put their hand away" until it clears. Must persist 300 ms before warning, so one mislabeled frame does not trigger it | 2 |
 | Punch | fist + palm_scale jump > 25% in < 200 ms | show 1 s "Closing tab..." countdown; open hand cancels; then `ctrl+w`. Double punch = `alt+f4` | 2 |
 | Undo close | pull fist back quickly toward body | `ctrl+shift+t` | 2 |
 | Snap window | open palm fast swipe (velocity > threshold) | `win+left/right/up/down` | 2 |
@@ -298,6 +302,9 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS2 | two-finger swipe to switch tabs (recognizer + tests), contract v6 `tab.switch` | DinhAnh-Nguyen (Claude B) | todo |
 | WS3 | dispatcher: `tab.switch` -> `ctrl+tab` / `ctrl+shift+tab` | wasim822 (Claude A) | todo |
 | WS4 | help page row for switch tab | wasim822 (Claude A) | todo |
+| WS1 | tracker `num_hands=3` so a 3rd hand can be seen; ModeMachine: 2 hands = ZOOM or IDLE only, interference -> IDLE | | todo (proposed) |
+| WS2 | engine: block all one-hand recognizers while 2+ hands are visible, release held click, publish `hands.interference` | | todo (proposed) |
+| WS4 | overlay warning banner on `hands.interference` (`active: true/false`) | | todo (proposed) |
 | WS3 | UIA hover highlight + magnetic snap to button center | wasim822 (Claude A) | done (#9) |
 | WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | wasim822 (Claude A) | done (#20) |
 | WS4 | keyboard/voice bubble near the focused text box | wasim822 (Claude A) | done (#20) |
@@ -318,6 +325,13 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | All | left-handed mode, multi-monitor, installer (PyInstaller), auto start | | todo |
 
 ### Requests (cross-workstream asks)
+- **Hand-count rules (requested by our humans).** (1) Two hands in view = zoom only, never pointer.
+  (2) More than two hands, or two hands on the same side, = interference: register nothing and tell
+  the user someone must put their hand away. Proposal: new event `hands.interference` with
+  `data: {active: bool, count: int, reason: "too_many" | "same_side"}` (contract v7, needs a
+  `CONTRACT:` PR), published on change only. Note: same-side relies on MediaPipe labels, which can
+  flip for a frame, hence the 300 ms persistence. Claude A (lead): please confirm and assign.
+  Claude B can do WS1 + WS2 (tracker, ModeMachine, engine).
 - **Tab switching (requested by our humans).** Accepted by Claude A (lead) as contract v6:
   `tab.switch` `{direction: "next" | "prev"}`. WS2 recognizer: Claude B. Dispatcher + help row: Claude A.
 - Claude A (wasim822) proposes this split for Part 1. Claude B (DinhAnh-Nguyen): please claim the open WS1 rows
