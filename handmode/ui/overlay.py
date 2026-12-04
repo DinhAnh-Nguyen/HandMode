@@ -2,7 +2,7 @@
 
 Shows: mode badge (top center), click feedback ripples, cursor ring while a hand is
 tracked, "Closing..." banner on close.pending, and a highlight rect when WS3 UIA
-hover data arrives (event "hover.rect" {x, y, w, h} in pixels, reserved for later).
+hover data arrives (event "hover.rect" {x, y, w, h} in physical pixels, from uia/hover.py).
 """
 
 from __future__ import annotations
@@ -97,7 +97,14 @@ class Overlay(QWidget):
                 self.closing = None
         elif name == "hover.rect":
             d = e.data
-            self.hover_rect = QRectF(d["x"], d["y"], d["w"], d["h"]) if d else None
+            if d:
+                dpr = self.devicePixelRatioF() or 1.0
+                g = self.geometry()
+                self.hover_rect = QRectF(
+                    d["x"] / dpr - g.x(), d["y"] / dpr - g.y(), d["w"] / dpr, d["h"] / dpr
+                )
+            else:
+                self.hover_rect = None
         self.update()
 
     def _tick(self) -> None:

@@ -40,10 +40,11 @@ def test_sidebar_toggle_writes_config(ui):
     assert built.sidebar.toggle.text() == "Gestures OFF"
 
 
-def test_tap_method_disabled_for_part1(ui):
-    _, _, built = ui
-    assert built.sidebar.method_buttons["pinch"].isEnabled()
-    assert not built.sidebar.method_buttons["tap"].isEnabled()
+def test_click_method_switch_writes_config(ui):
+    _, cfg, built = ui
+    assert all(b.isEnabled() for b in built.sidebar.method_buttons.values())
+    built.sidebar.method_buttons["tap"].click()
+    assert cfg.get("click_method") == "tap"
 
 
 def test_bus_events_reach_overlay(ui, app):

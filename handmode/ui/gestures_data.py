@@ -55,6 +55,14 @@ GESTURES: list[GestureInfo] = [
         motion="follow",
     ),
     GestureInfo(
+        "Tap click",
+        "Push your pointing finger toward the screen and back, like tapping a touchscreen",
+        "Left click. Pick Pinch, Tap or Both in the sidebar",
+        1,
+        pose="point",
+        motion="toward",
+    ),
+    GestureInfo(
         "Right click",
         "Touch thumb and middle finger tips",
         "Right click (context menu)",
@@ -100,15 +108,6 @@ GESTURES: list[GestureInfo] = [
         "Shows or hides the on-screen touch keyboard",
         1,
         pose="rock",
-    ),
-    GestureInfo(
-        "Tap click",
-        "Tap toward the screen like a touchscreen",
-        "Left click",
-        2,
-        available=False,
-        pose="point",
-        motion="toward",
     ),
     GestureInfo(
         "Scrub",

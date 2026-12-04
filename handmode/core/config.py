@@ -49,6 +49,10 @@ DEFAULTS: dict[str, Any] = {
     "zoom_speed": 1.0,
     "zoom_dead_zone": 0.02,
     "rock_on_keyboard_enabled": True,
+    # hover highlight + magnetic snap (WS3 uia/hover.py)
+    "hover_highlight_enabled": True,
+    "magnetic_snap_enabled": True,
+    "magnet_strength": 0.45,
 }
 
 

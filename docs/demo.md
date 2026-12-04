@@ -26,6 +26,9 @@ Use a well-lit room with the webcam at face height, and keep your hand 40 to 70 
 | Both hands open, move apart / together | Zoom in / out (Ctrl + wheel) |
 | Punch at the camera | Close tab (`Ctrl+W`). Punch twice = close window (`Alt+F4`). Open your hand within 0.3 s to cancel |
 | Rock on (index + pinky up) | Show / hide the touch keyboard |
+| Thumb pointing left / right, other fingers curled | Scrub video (left / right arrow, speeds up from 2 to 10 per second over 2 s) |
+| Open palm, fast swipe left / right / up / down | Snap the window (Win + arrow) |
+| Fist pulled back fast toward you | Reopen the last closed tab (`Ctrl+Shift+T`). Not counted within 1.5 s after a punch |
 
 ## 3-minute demo
 
@@ -37,7 +40,10 @@ Use a well-lit room with the webcam at face height, and keep your hand 40 to 70 
 6. Click a search box, make the rock-on sign, then type a word with pinch on the touch keyboard. Rock on again to hide it.
 7. Switch the click method to `tap` in the sidebar and tap a link.
 8. Turn on punch-to-close in the sidebar, then punch to close the tab. Open your hand mid-punch once to show the cancel.
-9. Press `Ctrl+Alt+G` and show that everything stops.
+9. Play a YouTube video: thumb right to scrub forward, thumb left to go back.
+10. Swipe an open palm left to snap the window to half the screen.
+11. Pull your fist back to reopen the tab closed in step 8.
+12. Press `Ctrl+Alt+G` and show that everything stops.
 
 ## Live tuning (Settings panel, saved to `%APPDATA%/HandMode/settings.json`)
 
@@ -48,5 +54,6 @@ Use a well-lit room with the webcam at face height, and keep your hand 40 to 70 
 | Pinch fires too easily / misses | `pinch_down` / `pinch_up` | lower / raise |
 | Tap fires while just pointing | `tap_scale_jump` | higher (0.18) |
 | Punch misses | `punch_scale_jump` | lower (0.18) |
+| Snap fires while just moving the cursor | `snap_velocity` | higher (3.5) |
 | Scroll too fast | `scroll_speed` | lower |
 | Can't reach the screen edges | `frame_active_area` | lower (0.6) |
