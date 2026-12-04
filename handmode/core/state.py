@@ -36,12 +36,13 @@ class ModeMachine:
         left: HandFeatures | None,
         t: float,
         thumb: str | None = None,
+        thumb_hands: int = 1,
     ) -> GestureEvent | None:
         """Returns a mode.changed event when the mode changes, else None.
 
         ``thumb`` is the main hand's thumb pose from ``gestures.thumbs.thumb_pose``.
         """
-        want = self._pick(enabled, right, left, thumb)
+        want = self._pick(enabled, right, left, thumb, thumb_hands)
         if want is self.mode:
             self._candidate = None
             return None
@@ -69,11 +70,15 @@ class ModeMachine:
         right: HandFeatures | None,
         left: HandFeatures | None,
         thumb: str | None = None,
+        thumb_hands: int = 1,
     ) -> Mode:
         if not enabled:
             return Mode.OFF
         if right and left and math.dist(right.cursor, left.cursor) > ZOOM_MIN_SEPARATION:
-            # two hands in view = zoom only: never pointer, scroll or anything else
+            # two hands in view = zoom only: never pointer or anything else, except
+            # two thumbs the same way = fast scroll (asked for by our humans in #20)
+            if thumb in ("up", "down") and thumb_hands >= 2:
+                return Mode.SCROLL
             return Mode.ZOOM if right.is_open_palm and left.is_open_palm else Mode.IDLE
         if right is None:
             return Mode.IDLE

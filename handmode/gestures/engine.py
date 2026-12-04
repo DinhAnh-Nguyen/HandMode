@@ -112,7 +112,7 @@ class GestureEngine:
 
         thumb, thumb_hands = self._thumbs(main, other)
         enabled = bool(self.cfg.get("enabled", True))
-        changed = self.modes.update(enabled, right, left, frame.t, thumb)
+        changed = self.modes.update(enabled, right, left, frame.t, thumb, thumb_hands)
         mode = self.modes.mode
         if changed:
             events.append(changed)

@@ -409,12 +409,14 @@ def test_two_hands_never_point_or_scroll() -> None:
     assert not _scrolls(events) and "cursor.move" not in names(events)[2:]
 
 
-def test_two_thumbs_up_do_not_scroll() -> None:
+def test_two_thumbs_up_scroll_fast() -> None:
+    # the one exception to "two hands = zoom only": both thumbs the same way = 2x scroll
     hands = [
-        [_thumb_hand("up", (0.7, 0.5)), _left(_thumb_hand("up", (0.7, 0.5)))] for _ in range(45)
+        [_thumb_hand("up", (0.75, 0.5)), _left(_thumb_hand("up", (0.3, 0.5)))] for _ in range(45)
     ]
-    _, events = run(frames_of(hands))
-    assert not _scrolls(events)
+    engine, events = run(frames_of(hands))
+    assert engine.modes.mode is Mode.SCROLL
+    assert _scrolls(events) and all(e.data["dy"] > 0 for e in _scrolls(events))
 
 
 def test_thumbs_up_and_down_together_do_not_scroll() -> None:
