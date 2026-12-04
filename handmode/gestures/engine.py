@@ -1,0 +1,79 @@
+"""GestureEngine: HandFrame in, GestureEvents out. Never touches the OS."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from handmode.core.contracts import GestureEvent, Hand, HandFeatures, HandFrame, Mode
+from handmode.core.state import ModeMachine
+from handmode.gestures.pointer import PointerClick
+from handmode.gestures.punch import Punch
+from handmode.gestures.rock_on import RockOn, is_rock_on
+from handmode.gestures.scroll import FistScroll
+from handmode.gestures.zoom import TwoHandZoom
+from handmode.vision.features import FeatureExtractor
+
+
+class GestureEngine:
+    def __init__(self, cfg: Any, publish: Callable[[GestureEvent], None]) -> None:
+        self.cfg = cfg
+        self.publish = publish
+        self.modes = ModeMachine()
+        mc, beta = cfg.get("one_euro_min_cutoff", 1.0), cfg.get("one_euro_beta", 0.01)
+        self._fx = {"Right": FeatureExtractor(mc, beta), "Left": FeatureExtractor(mc, beta)}
+        self.pointer = PointerClick(cfg)
+        self.scroll = FistScroll(cfg)
+        self.zoom = TwoHandZoom(cfg)
+        self.punch = Punch(cfg)
+        self.rock_on = RockOn(cfg)
+
+    def _features(self, frame: HandFrame) -> dict[str, HandFeatures]:
+        by_side: dict[str, Hand] = {}
+        for hand in frame.hands:  # keep the most confident hand per side
+            if hand.handedness not in by_side or hand.score > by_side[hand.handedness].score:
+                by_side[hand.handedness] = hand
+        out: dict[str, HandFeatures] = {}
+        for side, fx in self._fx.items():
+            if side in by_side:
+                out[side] = fx(by_side[side], frame.t)
+            else:
+                fx.reset()
+        return out
+
+    def process(self, frame: HandFrame) -> list[GestureEvent]:
+        feats = self._features(frame)
+        main = "Left" if self.cfg.get("handedness", "right") == "left" else "Right"
+        other = "Right" if main == "Left" else "Left"
+        right, left = feats.get(main), feats.get(other)
+
+        events: list[GestureEvent] = []
+        changed = self.modes.update(bool(self.cfg.get("enabled", True)), right, left, frame.t)
+        mode = self.modes.mode
+        if changed:
+            events.append(changed)
+            if mode is not Mode.POINTER:
+                events += self.pointer.reset()
+                self.rock_on.reset()
+            if mode is not Mode.SCROLL:
+                self.scroll.reset()
+            if mode is not Mode.ZOOM:
+                self.zoom.reset()
+            if mode in (Mode.OFF, Mode.IDLE, Mode.ZOOM):
+                self.punch.reset()
+
+        events += self.punch.tick(frame.t)
+        if mode is Mode.POINTER and right:
+            events += self.punch.update(right)  # open palm cancels a pending close
+            events += self.rock_on.update(right)
+            if not is_rock_on(right):
+                events += self.pointer.update(right)
+        elif mode is Mode.SCROLL and right:
+            events += self.punch.update(right)
+            events += self.scroll.update(right)
+        elif mode is Mode.ZOOM and right and left:
+            events += self.zoom.update(right, left)
+
+        for e in events:
+            self.publish(e)
+        return events

@@ -263,13 +263,13 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS | Task | Owner | Status |
 |---|---|---|---|
 | WS1 Core + Vision | contracts, bus, config, fake tracker/input, 3 fixtures (**do first**) | | todo |
-| WS1 | camera + MediaPipe tracker, mirroring, DPI awareness | | todo |
-| WS1 | One Euro filter, HandFeatures, palm-scale DepthProvider | | todo |
-| WS1 | ModeMachine (OFF/IDLE/POINTER/SCROLL), wake/sleep, panic hotkey | | todo |
-| WS2 Gestures | pointer recognizer + cursor mapping with edge margin (use center 70% of frame) | | todo |
-| WS2 | pinch click with hysteresis, freeze, drag, debounce | | todo |
-| WS2 | tap click via palm scale (touchscreen-style) | | todo |
-| WS2 | fist scroll | | todo |
+| WS1 | camera + MediaPipe tracker, mirroring, DPI awareness | DinhAnh-Nguyen | in review |
+| WS1 | One Euro filter, HandFeatures, palm-scale DepthProvider | DinhAnh-Nguyen | in review |
+| WS1 | ModeMachine (OFF/IDLE/POINTER/SCROLL), wake/sleep, panic hotkey | DinhAnh-Nguyen | in review (no wake pose) |
+| WS2 Gestures | pointer recognizer + cursor mapping with edge margin (use center 70% of frame) | DinhAnh-Nguyen | in review |
+| WS2 | pinch click with hysteresis, freeze, drag, debounce | DinhAnh-Nguyen | in review |
+| WS2 | tap click via palm scale (touchscreen-style) | DinhAnh-Nguyen | deferred (pinch first) |
+| WS2 | fist scroll | DinhAnh-Nguyen | in review |
 | WS3 Actions | `SendInput` backend, dispatcher, keymap parser (`"ctrl+w"`) | | todo |
 | WS3 | (stretch) UIA hover highlight data -> overlay | | todo |
 | WS4 UI | sidebar: enable toggle, click method switch (pinch/tap/both), Help, Settings | | todo |
@@ -284,10 +284,10 @@ fist scroll, side menu with on/off and help, panic hotkey.
 
 | WS | Task | Owner | Status |
 |---|---|---|---|
-| WS1 | two-hand tracking in features, ModeMachine adds SCRUB/ZOOM/TYPING | | todo |
+| WS1 | two-hand tracking in features, ModeMachine adds SCRUB/ZOOM/TYPING | DinhAnh-Nguyen | partly done (ZOOM mode) |
 | WS2 | scrub (thumb left/right, ramping rate) | | todo |
-| WS2 | two-hand zoom | | todo |
-| WS2 | punch close with countdown + cancel, double punch, undo close | | todo |
+| WS2 | two-hand zoom | DinhAnh-Nguyen | in review |
+| WS2 | punch close with countdown + cancel, double punch, undo close | DinhAnh-Nguyen | in review (300 ms cancel) |
 | WS2 | swipe-to-snap windows | | todo |
 | WS3 | UIA hover highlight + magnetic snap to button center | | todo |
 | WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | | todo |

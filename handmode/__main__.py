@@ -1,0 +1,90 @@
+"""Run HandMode.
+
+python -m handmode                      # webcam + real mouse/keyboard
+python -m handmode --fake-input --print # webcam, log actions instead of doing them
+python -m handmode --replay tests/fixtures/pinch_basic.jsonl --fake-input --print
+"""
+
+from __future__ import annotations
+
+import argparse
+import ctypes
+import sys
+import time
+
+from handmode.actions.dispatcher import Dispatcher, default_backend, default_screen
+from handmode.core.bus import bus
+from handmode.core.config import config
+from handmode.core.contracts import GestureEvent, HandFrame
+from handmode.core.hotkey import start_panic_hotkey
+from handmode.gestures.engine import GestureEngine
+
+
+def set_dpi_aware() -> None:
+    if sys.platform == "win32":
+        try:  # PER_MONITOR_AWARE_V2
+            ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+        except (AttributeError, OSError):
+            pass
+
+
+def frames(args: argparse.Namespace):  # noqa: ANN201 - iterator of HandFrame
+    if args.replay:
+        from handmode.vision.fake_tracker import FakeTracker
+
+        yield from FakeTracker(args.replay, realtime=True, rebase_time=True)
+        return
+    from handmode.vision.tracker import Tracker
+
+    tracker = Tracker(camera_index=int(config.get("camera_index", 0)))
+    try:
+        yield from tracker
+    finally:
+        tracker.close()
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="handmode")
+    p.add_argument("--replay", help="replay a recorded .jsonl instead of the webcam")
+    p.add_argument("--fake-input", action="store_true", help="log actions, do not move the mouse")
+    p.add_argument("--print", action="store_true", help="print every gesture event")
+    args = p.parse_args(argv)
+
+    set_dpi_aware()
+    combo = str(config.get("panic_hotkey", "ctrl+alt+g"))
+
+    def panic() -> None:
+        config.set("enabled", False)
+        print(f"[{combo}] gesture mode OFF")
+
+    start_panic_hotkey(combo, panic)
+
+    dispatcher = Dispatcher(bus, default_backend(fake=args.fake_input), config, default_screen)
+    dispatcher.attach()
+    if args.print:
+        bus.subscribe("*", lambda e: print(f"{e.t:9.3f}  {e.name:15} {e.data}"))
+    bus.start()
+
+    engine = GestureEngine(config, bus.publish)
+    print(f"HandMode running. Panic hotkey: {combo}. Ctrl+C to quit.")
+    last = time.monotonic()
+    count = 0
+    try:
+        for frame in frames(args):
+            frame: HandFrame
+            engine.process(frame)
+            count += 1
+            if args.print and time.monotonic() - last > 5:
+                print(f"  ~{count / (time.monotonic() - last):.0f} fps")
+                last, count = time.monotonic(), 0
+    except KeyboardInterrupt:
+        pass
+    finally:
+        bus.publish(GestureEvent("mode.changed", time.monotonic(), {"old": "?", "new": "OFF"}))
+        dispatcher.release_all()
+        dispatcher.detach()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

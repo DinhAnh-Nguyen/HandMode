@@ -1,0 +1,57 @@
+"""Punch to close: a fist whose palm scale jumps fast (hand moving at the camera).
+
+Single punch = close tab, second punch while pending = close window.
+An open palm during the ``punch_cancel_ms`` window cancels.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from typing import Any
+
+from handmode.core.contracts import GestureEvent, HandFeatures
+
+COOLDOWN_S = 0.25  # one physical punch must not count twice
+
+
+class Punch:
+    def __init__(self, cfg: Any) -> None:
+        self.cfg = cfg
+        self._scales: deque[tuple[float, float]] = deque(maxlen=30)
+        self._pending: str | None = None
+        self._pending_t = 0.0
+        self._last_punch_t = -1e9
+
+    def reset(self) -> list[GestureEvent]:
+        self._scales.clear()
+        return []  # a pending close survives losing the hand for a moment
+
+    def tick(self, t: float) -> list[GestureEvent]:
+        """Call every frame, even with no hand, so a pending close confirms on time."""
+        if self._pending and (t - self._pending_t) * 1000 >= self.cfg.get("punch_cancel_ms", 300):
+            target, self._pending = self._pending, None
+            return [GestureEvent("close.confirm", t, {"target": target})]
+        return []
+
+    def update(self, f: HandFeatures) -> list[GestureEvent]:
+        if not self.cfg.get("punch_close_enabled", True):
+            return []
+        if self._pending and f.is_open_palm:
+            target, self._pending = self._pending, None
+            return [GestureEvent("close.cancel", f.t, {"target": target})]
+
+        window = self.cfg.get("punch_window_ms", 200) / 1000
+        self._scales.append((f.t, f.palm_scale))
+        while self._scales and f.t - self._scales[0][0] > window:
+            self._scales.popleft()
+        if not f.is_fist or f.t - self._last_punch_t < COOLDOWN_S:
+            return []
+        low = min(s for _, s in self._scales)
+        if low <= 0 or f.palm_scale / low - 1.0 < self.cfg.get("punch_scale_jump", 0.25):
+            return []
+
+        self._last_punch_t = f.t
+        self._scales.clear()
+        target = "window" if self._pending else "tab"
+        self._pending, self._pending_t = target, f.t
+        return [GestureEvent("close.pending", f.t, {"target": target})]
