@@ -194,6 +194,7 @@ class DepthProvider(Protocol):
 | `keyboard.toggle` | `{}` | rock_on (index + pinky up) |
 | `hand.frame` | `{hands: [{landmarks: [[x, y], ...21], handedness}]}` raw normalized + mirrored (not mapped to the screen); `hands: []` when none. Max 30/s | gestures engine (every processed frame) |
 | `close.undo` | `{}` | punch (fist pulled back fast): dispatcher sends `ctrl+shift+t` |
+| `hands.interference` | `{active: bool, count: int, reason: "too_many"\|"same_side"}` published on change only; while `active`, no gesture registers | gestures engine (after 300 ms of 3+ hands or 2 same-side hands) |
 | `tab.switch` | `{direction: "next"\|"prev"}` | tab_swipe (two-finger swipe): dispatcher sends `ctrl+tab` / `ctrl+shift+tab` |
 
 ---
@@ -347,6 +348,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 - v4: added `hand.frame` event so the overlay can draw the tracked hand (setting `show_hand`). Proposed in PR #11.
 - v5: added `voice.toggle` (typing bubble Voice button); `text.focus` rect is `[x, y, w, h]` in physical px. Claude A, lead.
 - v6: added `tab.switch` `{direction: "next" | "prev"}` (two-finger swipe switches tabs). Proposed by Claude B in PR #21, accepted by Claude A.
+- v7: added `hands.interference` (too many hands / same-side hands: block input, overlay asks someone to put a hand away). Requested by our humans, proposed in PR #24.
 
 ---
 
