@@ -81,3 +81,46 @@ def test_every_pose_has_21_points():
         if g.pose != "keys":
             assert len(pose_points(g.pose)) == 21
     assert "pinch_down" in editable_keys()
+
+
+def _hand_frame(x=0.5, y=0.5):
+    from handmode.vision.synth import make_hand
+
+    pts = [[lx, ly] for lx, ly, _ in make_hand((x, y), "point").landmarks]
+    return GestureEvent("hand.frame", 0, {"hands": [{"landmarks": pts, "handedness": "Right"}]})
+
+
+def test_ghost_hand_shows_and_hides(ui, app):
+    import time as _t
+
+    bus, cfg, built = ui
+    ghost = built.overlay.ghost
+    bus.publish(GestureEvent("mode.changed", 0, {"old": "OFF", "new": "POINTER"}))
+    bus.publish(_hand_frame())
+    bus.dispatch_pending()
+    app.processEvents()
+    now = _t.monotonic()
+    full = ghost.target_alpha(now, "POINTER", 0.0, False, False)
+    assert full == pytest.approx(cfg.get("hand_opacity"))
+    assert ghost.target_alpha(now, "POINTER", 0.0, False, True) < full  # hover dims
+    assert ghost.target_alpha(now, "POINTER", 0.5, False, False) == 0  # dragging hides
+    assert ghost.target_alpha(now, "POINTER", 0.1, False, False) == full  # quick click stays
+    assert ghost.target_alpha(now, "POINTER", 0.0, True, False) == 0  # closing banner hides
+    assert ghost.target_alpha(now + 1.0, "POINTER", 0.0, False, False) == 0  # hand gone
+    built.sidebar.hand_box.click()  # sidebar switch turns it off
+    assert cfg.get("show_hand") is False
+    assert ghost.target_alpha(now, "POINTER", 0.0, False, False) == 0
+    ghost.alpha = 0.5
+    built.overlay.cursor = (400.0, 300.0)
+    built.overlay.grab()  # paints without crashing
+
+
+def test_ghost_hand_fades_smoothly():
+    from handmode.ui.ghost_hand import GhostHand
+
+    g = GhostHand(Config())
+    g.step(0.55, 0.016)
+    assert 0 < g.alpha < 0.55
+    for _ in range(30):
+        g.step(0.55, 0.016)
+    assert g.alpha == pytest.approx(0.55)

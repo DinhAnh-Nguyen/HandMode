@@ -30,7 +30,7 @@ from handmode.ui.bridge import UiBridge
 
 PANEL_W = 260
 HANDLE_W = 28
-HEIGHT = 470
+HEIGHT = 510
 
 # Click methods that are wired up (tap landed in PR #8).
 AVAILABLE_CLICK_METHODS = {"pinch", "tap", "both"}
@@ -113,8 +113,12 @@ class Sidebar(QWidget):
         self.punch_box.toggled.connect(lambda on: self.cfg.set("punch_close_enabled", on))
         self.osk_box = QCheckBox("Rock on = keyboard")
         self.osk_box.toggled.connect(lambda on: self.cfg.set("rock_on_keyboard_enabled", on))
+        self.hand_box = QCheckBox("Show my hand")
+        self.hand_box.setToolTip("Draw what the camera sees, so you can check your gesture")
+        self.hand_box.toggled.connect(lambda on: self.cfg.set("show_hand", on))
         v.addWidget(self.punch_box)
         v.addWidget(self.osk_box)
+        v.addWidget(self.hand_box)
 
         v.addStretch(1)
         for text, fn in (
@@ -174,6 +178,7 @@ class Sidebar(QWidget):
         for box, key in (
             (self.punch_box, "punch_close_enabled"),
             (self.osk_box, "rock_on_keyboard_enabled"),
+            (self.hand_box, "show_hand"),
         ):
             box.blockSignals(True)
             box.setChecked(bool(self.cfg.get(key)))

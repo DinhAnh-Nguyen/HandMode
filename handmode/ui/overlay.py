@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QWidget
 from handmode.core.contracts import GestureEvent
 from handmode.ui import theme
 from handmode.ui.bridge import UiBridge
+from handmode.ui.ghost_hand import GhostHand
 
 RIPPLE_MS = 450
 BADGE_MS = 1800
@@ -52,6 +53,9 @@ class Overlay(QWidget):
         self.cursor: tuple[float, float] | None = None
         self.cursor_seen = 0.0
         self.pressed = False
+        self.pressed_at = 0.0
+        self.ghost = GhostHand(bridge.cfg)
+        self._last_tick = time.monotonic()
         self.ripples: list[Ripple] = []
         self.closing: dict | None = None
         self.closing_started = 0.0
@@ -84,6 +88,8 @@ class Overlay(QWidget):
                 self.ripples.append(Ripple(p[0], p[1], now, color))
                 self.cursor, self.cursor_seen = p, now
             self.pressed = name == "click.down"
+            if self.pressed:
+                self.pressed_at = now
         elif name == "click.up":
             self.pressed = False
         elif name == "close.pending":
@@ -95,6 +101,8 @@ class Overlay(QWidget):
                 self.closing_started = now
             else:
                 self.closing = None
+        elif name == "hand.frame":
+            self.ghost.on_frame(e.data, now)
         elif name == "hover.rect":
             d = e.data
             if d:
@@ -109,6 +117,12 @@ class Overlay(QWidget):
 
     def _tick(self) -> None:
         now = time.monotonic()
+        dt, self._last_tick = now - self._last_tick, now
+        held = now - self.pressed_at if self.pressed else 0.0
+        target = self.ghost.target_alpha(
+            now, self.mode, held, self.closing is not None, self.hover_rect is not None
+        )
+        self.ghost.step(target, dt)
         self.ripples = [r for r in self.ripples if now - r.start < RIPPLE_MS / 1000]
         if self.closing and self.closing.get("cancelled") and now - self.closing_started > 0.6:
             self.closing = None
@@ -137,6 +151,8 @@ class Overlay(QWidget):
             p.setBrush(Qt.BrushStyle.NoBrush)
             rad = 8 + 30 * k
             p.drawEllipse(QPointF(r.x, r.y), rad, rad)
+
+        self.ghost.paint(p, self.width(), self.height(), self.mode, self.cursor, self.pressed)
 
         if self.cursor is not None and self.mode not in ("OFF",):
             c = QColor(theme.MODE_COLORS.get(self.mode, theme.ACCENT))

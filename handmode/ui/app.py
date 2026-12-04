@@ -57,6 +57,19 @@ def build_ui(bus: EventBus, cfg: Config, app: QApplication) -> Ui:
     return Ui(bridge, overlay, sidebar, help_win, settings)
 
 
+def _demo_hand_frame(x: float, y: float, pose: str, pinch: float) -> GestureEvent:
+    """A synthetic hand.frame whose index tip sits at screen point (x, y)."""
+    from handmode.vision.synth import make_hand
+
+    area = 0.7
+    margin = (1 - area) / 2
+    raw_tip = (margin + x * area, margin + y * area)
+    hand = make_hand((0.5, 0.7), pose, 0.12, pinch)
+    dx, dy = raw_tip[0] - hand.landmarks[8][0], raw_tip[1] - hand.landmarks[8][1]
+    pts = [[lx + dx, ly + dy] for lx, ly, _ in hand.landmarks]
+    return GestureEvent("hand.frame", 0, {"hands": [{"landmarks": pts, "handedness": "Right"}]})
+
+
 def _demo(ui: Ui) -> None:
     import math
 
@@ -71,6 +84,8 @@ def _demo(ui: Ui) -> None:
         a = i / 40
         x, y = 0.5 + 0.25 * math.cos(a), 0.5 + 0.2 * math.sin(2 * a)
         ev(GestureEvent("cursor.move", 0, {"x": x, "y": y}))
+        pinching = i % 90 in range(45, 51)
+        ev(_demo_hand_frame(x, y, "point", 1.0 if pinching else 0.0))
         if i % 90 == 45:
             ev(GestureEvent("click.down", 0, {"x": x, "y": y, "method": "pinch"}))
         if i % 90 == 50:

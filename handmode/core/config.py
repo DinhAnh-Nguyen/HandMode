@@ -53,6 +53,10 @@ DEFAULTS: dict[str, Any] = {
     "hover_highlight_enabled": True,
     "magnetic_snap_enabled": True,
     "magnet_strength": 0.45,
+    # ghost hand on the overlay (ui/ghost_hand.py), needs the hand.frame event
+    "show_hand": True,
+    "hand_opacity": 0.55,
+    "hand_scale": 0.45,
 }
 
 
