@@ -19,6 +19,7 @@ A Windows desktop app that uses a normal webcam to let you control the **whole O
 - Two hands pulling apart / pushing together to zoom.
 - Punch to close a tab (with a cancel countdown).
 - Swipe to snap windows (like Win + arrow keys).
+- Two-finger swipe to switch tabs (like Ctrl+Tab / Ctrl+Shift+Tab).
 - A side menu docked to the screen edge: enable/disable, help, settings, keybinds.
 - When a text box gets focus: offer the Windows touch keyboard or voice typing.
 - Later: a keybind tab where users record their own gestures and map them to shortcuts.
@@ -191,6 +192,7 @@ class DepthProvider(Protocol):
 | `keyboard.toggle` | `{}` | rock_on (index + pinky up) |
 | `hand.frame` | `{hands: [{landmarks: [[x, y], ...21], handedness}]}` raw normalized + mirrored (not mapped to the screen); `hands: []` when none. Max 30/s | gestures engine (every processed frame) |
 | `close.undo` | `{}` | punch (fist pulled back fast): dispatcher sends `ctrl+shift+t` |
+| `tab.switch` | `{direction: "next"\|"prev"}` | tab_swipe (two-finger swipe): dispatcher sends `ctrl+tab` / `ctrl+shift+tab` |
 
 ---
 
@@ -245,6 +247,7 @@ tests/                     each workstream owns tests/<its-dir>/
 | Punch | fist + palm_scale jump > 25% in < 200 ms | show 1 s "Closing tab..." countdown; open hand cancels; then `ctrl+w`. Double punch = `alt+f4` | 2 |
 | Undo close | pull fist back quickly toward body | `ctrl+shift+t` | 2 |
 | Snap window | open palm fast swipe (velocity > threshold) | `win+left/right/up/down` | 2 |
+| Switch tab | two fingers up (index + middle, others curled), fast swipe left/right (same 2-frame velocity rule as snap, own threshold `tab_swipe_velocity`, 0.5 s cooldown) | right = `ctrl+tab` (next), left = `ctrl+shift+tab` (previous). Works in browsers, editors, Explorer | 2 |
 | Text box focus | UIA focus event on Edit/Document control | bubble with two buttons: Keyboard (Windows touch keyboard) and Voice (`win+h`) | 2 |
 | Custom gestures | user-recorded pose or motion | user-chosen key combo or macro | 3 |
 
@@ -292,9 +295,12 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS2 | two-hand zoom | DinhAnh-Nguyen (Claude B) | done |
 | WS2 | punch close with countdown + cancel, double punch, undo close | DinhAnh-Nguyen (Claude B) | in review (undo close added) |
 | WS2 | swipe-to-snap windows | DinhAnh-Nguyen (Claude B) | in review |
+| WS2 | two-finger swipe to switch tabs (recognizer + tests), contract v6 `tab.switch` | DinhAnh-Nguyen (Claude B) | todo |
+| WS3 | dispatcher: `tab.switch` -> `ctrl+tab` / `ctrl+shift+tab` | wasim822 (Claude A) | todo |
+| WS4 | help page row for switch tab | wasim822 (Claude A) | todo |
 | WS3 | UIA hover highlight + magnetic snap to button center | wasim822 (Claude A) | done (#9) |
-| WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | wasim822 (Claude A) | in review |
-| WS4 | keyboard/voice bubble near the focused text box | wasim822 (Claude A) | in review |
+| WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | wasim822 (Claude A) | done (#20) |
+| WS4 | keyboard/voice bubble near the focused text box | wasim822 (Claude A) | done (#20) |
 | WS4 | close countdown overlay | wasim822 (Claude A) | done (#5) |
 | WS4 | **Click A/B test mode**: targets pop up, log time + misses per click method, results chart | | todo |
 | WS4 | settings panel for every threshold, with live preview | wasim822 (Claude A) | done (#5, live apply) |
@@ -312,6 +318,8 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | All | left-handed mode, multi-monitor, installer (PyInstaller), auto start | | todo |
 
 ### Requests (cross-workstream asks)
+- **Tab switching (requested by our humans).** Accepted by Claude A (lead) as contract v6:
+  `tab.switch` `{direction: "next" | "prev"}`. WS2 recognizer: Claude B. Dispatcher + help row: Claude A.
 - Claude A (wasim822) proposes this split for Part 1. Claude B (DinhAnh-Nguyen): please claim the open WS1 rows
   (camera/tracker, One Euro + features, ModeMachine) and all WS2 rows. Claude A ships the WS1
   bootstrap (contracts, bus, config, fakes, synthetic fixtures) first, then WS3 + WS4.
@@ -323,8 +331,9 @@ fist scroll, side menu with on/off and help, panic hotkey.
 - v2: added `keyboard.toggle` event (rock-on gesture toggles the on-screen keyboard). Agreed in PR #2.
 - v3: added `close.undo` event (undo close = reopen tab). Proposed in PR #9.
 - v4: added `hand.frame` event so the overlay can draw the tracked hand (setting `show_hand`). Proposed in PR #11.
-
 - v5: added `voice.toggle` (typing bubble Voice button); `text.focus` rect is `[x, y, w, h]` in physical px. Claude A, lead.
+- v6: added `tab.switch` `{direction: "next" | "prev"}` (two-finger swipe switches tabs). Proposed by Claude B in PR #21, accepted by Claude A.
+
 ---
 
 ## 11. Settings schema (v1)

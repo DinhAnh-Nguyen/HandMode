@@ -53,6 +53,13 @@ def test_close_undo_reopens_tab():
     assert fake.calls == [("keys", ("ctrl+shift+t",))]
 
 
+def test_tab_switch_next_and_prev():
+    bus, fake, *_ = setup()
+    send(bus, "tab.switch", direction="next")
+    send(bus, "tab.switch", direction="prev")
+    assert fake.calls == [("keys", ("ctrl+tab",)), ("keys", ("ctrl+shift+tab",))]
+
+
 def test_keys_for_close_snap_scrub_zoom_scroll():
     bus, fake, *_ = setup()
     send(bus, "close.confirm", target="tab")
