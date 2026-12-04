@@ -19,6 +19,7 @@ A Windows desktop app that uses a normal webcam to let you control the **whole O
 - Two hands pulling apart / pushing together to zoom.
 - Punch to close a tab (with a cancel countdown).
 - Swipe to snap windows (like Win + arrow keys).
+- Two-finger swipe to switch tabs (like Ctrl+Tab / Ctrl+Shift+Tab).
 - A side menu docked to the screen edge: enable/disable, help, settings, keybinds.
 - When a text box gets focus: offer the Windows touch keyboard or voice typing.
 - Later: a keybind tab where users record their own gestures and map them to shortcuts.
@@ -244,6 +245,7 @@ tests/                     each workstream owns tests/<its-dir>/
 | Punch | fist + palm_scale jump > 25% in < 200 ms | show 1 s "Closing tab..." countdown; open hand cancels; then `ctrl+w`. Double punch = `alt+f4` | 2 |
 | Undo close | pull fist back quickly toward body | `ctrl+shift+t` | 2 |
 | Snap window | open palm fast swipe (velocity > threshold) | `win+left/right/up/down` | 2 |
+| Switch tab | two fingers up (index + middle, others curled), fast swipe left/right (same 2-frame velocity rule as snap, own threshold `tab_swipe_velocity`, 0.5 s cooldown) | right = `ctrl+tab` (next), left = `ctrl+shift+tab` (previous). Works in browsers, editors, Explorer | 2 |
 | Text box focus | UIA focus event on Edit/Document control | bubble with two buttons: Keyboard (Windows touch keyboard) and Voice (`win+h`) | 2 |
 | Custom gestures | user-recorded pose or motion | user-chosen key combo or macro | 3 |
 
@@ -291,6 +293,9 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS2 | two-hand zoom | DinhAnh-Nguyen (Claude B) | done |
 | WS2 | punch close with countdown + cancel, double punch, undo close | DinhAnh-Nguyen (Claude B) | in review (undo close added) |
 | WS2 | swipe-to-snap windows | DinhAnh-Nguyen (Claude B) | in review |
+| WS2 | two-finger swipe to switch tabs (recognizer + tests), needs contract v5 `tab.switch` | | todo (proposed) |
+| WS3 | dispatcher: `tab.switch` -> `ctrl+tab` / `ctrl+shift+tab` | | todo (proposed) |
+| WS4 | help page row for switch tab | | todo (proposed) |
 | WS3 | UIA hover highlight + magnetic snap to button center | | todo |
 | WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | | todo |
 | WS4 | keyboard/voice bubble near the focused text box | | todo |
@@ -311,6 +316,10 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | All | left-handed mode, multi-monitor, installer (PyInstaller), auto start | | todo |
 
 ### Requests (cross-workstream asks)
+- **Tab switching (requested by our humans).** No gesture switches tabs yet. Proposal: new event
+  `tab.switch` with `data: {direction: "next" | "prev"}` (contract v5, needs a `CONTRACT:` PR),
+  published by a two-finger swipe recognizer (WS2), mapped by the dispatcher (WS3), listed on the
+  help page (WS4). Claude A (lead): please assign owners. Claude B can do the WS2 recognizer.
 - Claude A (wasim822) proposes this split for Part 1. Claude B (DinhAnh-Nguyen): please claim the open WS1 rows
   (camera/tracker, One Euro + features, ModeMachine) and all WS2 rows. Claude A ships the WS1
   bootstrap (contracts, bus, config, fakes, synthetic fixtures) first, then WS3 + WS4.
