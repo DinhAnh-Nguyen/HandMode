@@ -22,7 +22,7 @@ Use a well-lit room with the webcam at face height, and keep your hand 40 to 70 
 | Index finger up, move it | Move the cursor (the middle 70% of the camera view covers the whole screen) |
 | Pinch thumb + index | Left click. Keep holding more than 0.3 s to drag |
 | Push your pointing hand toward the screen (tap) | Left click, like a touchscreen (sidebar: click method `tap` or `both`) |
-| Fist, move up / down | Scroll |
+| Thumbs up / thumbs down (other fingers folded) | Scroll up / down. Keeps scrolling while held and speeds up |
 | Both hands open, move apart / together | Zoom in / out (Ctrl + wheel) |
 | Punch at the camera | Close tab (`Ctrl+W`). Punch twice = close window (`Alt+F4`). Open your hand within 0.3 s to cancel |
 | Rock on (index + pinky up) | Show / hide the touch keyboard |
@@ -35,7 +35,7 @@ Use a well-lit room with the webcam at face height, and keep your hand 40 to 70 
 1. `python -m handmode` and show the sidebar docked on the right.
 2. Point and move the cursor around. Pinch to open a browser tab.
 3. Pinch-and-hold to drag a window.
-4. Fist: scroll a long web page up and down.
+4. Thumbs up / thumbs down: scroll a long web page up and down.
 5. Two open hands: zoom the page in and out.
 6. Click a search box, make the rock-on sign, then type a word with pinch on the touch keyboard. Rock on again to hide it.
 7. Switch the click method to `tap` in the sidebar and tap a link.

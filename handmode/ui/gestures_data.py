@@ -1,7 +1,7 @@
 """Gesture list shown on the Gestures page. Keep in sync with AGENTS.md section 8
 (and the Part 1 decisions in PR #2). Plain data, no Qt, so it is easy to test.
 
-pose: open | point | fist | thumb | rock | pinch | pinch_mid | keys
+pose: open | point | fist | thumb | thumbs_up | rock | pinch | pinch_mid | keys
 motion: none | follow | updown | toward | apart | leftright | swipe | double | release
 """
 
@@ -71,10 +71,10 @@ GESTURES: list[GestureInfo] = [
     ),
     GestureInfo(
         "Scroll",
-        "Make a fist and move it up or down",
-        "Scrolls the page. Faster movement scrolls faster",
+        "Thumbs up to scroll up, thumbs down to scroll down (other fingers folded)",
+        "Scrolls the page. Keeps going while you hold it, and speeds up",
         1,
-        pose="fist",
+        pose="thumbs_up",
         motion="updown",
     ),
     GestureInfo(

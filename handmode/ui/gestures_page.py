@@ -37,6 +37,7 @@ POSE_FINGERS = {
     "point": (False, True, False, False, False),
     "fist": (False, False, False, False, False),
     "thumb": (True, False, False, False, False),
+    "thumbs_up": (True, False, False, False, False),
     "rock": (False, True, False, False, True),
     "pinch": (False, True, False, False, False),
     "pinch_mid": (False, False, True, False, False),
@@ -49,6 +50,14 @@ def pose_points(pose: str) -> list[tuple[float, float]]:
     pinch = 1.0 if pose == "pinch" else 0.0
     raw = hand_landmarks((0.45, 0.95), 0.4, fingers, pinch)
     pts = [(0.45 + (x - 0.45) * 1.5, y) for x, y, _ in raw]  # widen for readability
+    if pose == "thumbs_up":  # fist with the thumb straight up
+        fist = hand_landmarks((0.45, 0.95), 0.4, POSE_FINGERS["fist"], 0.0)
+        pts = [(0.45 + (x - 0.45) * 1.5, y) for x, y, _ in fist]
+        for i, (dx, dy) in zip(
+            (1, 2, 3, 4), ((0.35, -0.25), (0.5, -0.5), (0.6, -0.9), (0.65, -1.3)), strict=True
+        ):
+            pts[i] = (0.45 + dx * 0.4 * 1.5, 0.95 + dy * 0.4)
+        return pts
     if pose == "pinch_mid":
         tip = pts[12]
         pts[4] = (tip[0] + 0.01, tip[1] + 0.01)

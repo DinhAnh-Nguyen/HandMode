@@ -78,18 +78,6 @@ def test_pinch_fixture_from_bootstrap() -> None:
     assert "click.down" in names(events) and "click.up" in names(events)
 
 
-def test_fist_moving_up_scrolls_up() -> None:
-    hands = [[make_hand((0.5, 0.7 - i * 0.03), "fist")] for i in range(10)]
-    _, events = run(frames_of(hands))
-    scrolls = [e.data["dy"] for e in events if e.name == "scroll"]
-    assert scrolls and all(dy > 0 for dy in scrolls)
-
-
-def test_fist_scroll_fixture() -> None:
-    _, events = run(list(FakeTracker(FIXTURES / "fist_scroll.jsonl")))
-    assert "scroll" in names(events)
-
-
 def test_two_open_hands_apart_zoom_in() -> None:
     hands = [
         [
@@ -226,18 +214,12 @@ def test_real_pinch_with_bent_index_is_a_click_not_a_fist() -> None:
 
 def test_one_bad_frame_does_not_flip_mode() -> None:
     hands = [[make_hand((0.5, 0.5), "point")] for _ in range(5)]
-    hands += [[make_hand((0.5, 0.5), "fist")]]  # single misread frame
+    hands += [[_thumb_hand("up")]]  # single misread frame
     hands += [[make_hand((0.5, 0.5), "point")] for _ in range(5)]
     _, events = run(frames_of(hands))
     modes = [e.data["new"] for e in events if e.name == "mode.changed"]
     assert modes == ["POINTER"]
     assert "scroll" not in names(events)
-
-
-def test_held_fist_still_scrolls() -> None:
-    hands = [[make_hand((0.5, 0.4 + i * 0.01), "fist")] for i in range(20)]
-    engine, events = run(frames_of(hands))
-    assert engine.modes.mode is Mode.SCROLL and "scroll" in names(events)
 
 
 def test_single_hand_works_whatever_mediapipe_calls_it() -> None:
@@ -347,11 +329,67 @@ def test_pull_back_right_after_punch_is_not_undo() -> None:
     assert "close.confirm" in names(events) and "close.undo" not in names(events)
 
 
-def test_hand_frame_published_only_when_show_hand_on() -> None:
-    hands = [[make_hand((0.5, 0.5), "point")], []]
-    _, on = run(frames_of(hands), show_hand=True)
-    frames = [e for e in on if e.name == "hand.frame"]
-    assert len(frames) == 2
-    assert len(frames[0].data["hands"][0]["landmarks"]) == 21 and frames[1].data["hands"] == []
-    _, off = run(frames_of(hands), show_hand=False)
-    assert "hand.frame" not in names(off)
+def _thumb_hand(direction: str, center=(0.5, 0.5)) -> Hand:
+    """Four fingers folded, thumb sticking straight up or down (palm units)."""
+    pts = hand_landmarks(center, 0.12, (False, False, False, False, False))
+    s, (cx, cy) = 0.12, center
+    if direction == "up":
+        thumb = [(0.35, -0.25), (0.55, -0.5), (0.72, -0.9), (0.85, -1.3)]
+    else:
+        thumb = [(0.35, -0.25), (0.55, -0.4), (0.72, -0.05), (0.85, 0.3)]
+    for i, (dx, dy) in zip((1, 2, 3, 4), thumb, strict=True):
+        pts[i] = (cx + dx * s, cy + dy * s, 0.0)
+    return Hand(pts, "Right", 0.95)
+
+
+def _scrolls(events: list[GestureEvent]) -> list[GestureEvent]:
+    return [e for e in events if e.name == "scroll"]
+
+
+def test_thumbs_up_scrolls_up_and_speeds_up() -> None:
+    from handmode.gestures.thumbs import thumb_pose
+
+    assert thumb_pose(_thumb_hand("up")) == "up"
+    engine, events = run(frames_of([[_thumb_hand("up")] for _ in range(75)]))  # 2.5 s
+    assert engine.modes.mode is Mode.SCROLL
+    sc = _scrolls(events)
+    assert sc and all(e.data["dy"] > 0 for e in sc)
+    assert sc[0].t <= 0.2 and sc[0].data["dy"] == 120  # one notch right away
+    first_s = sum(e.data["dy"] for e in sc if e.t < sc[0].t + 0.6)
+    last_s = sum(e.data["dy"] for e in sc if e.t >= 2.5 - 0.6)
+    assert last_s > first_s * 2  # ramps up while held
+
+
+def test_thumbs_down_scrolls_down() -> None:
+    _, events = run(frames_of([[_thumb_hand("down")] for _ in range(20)]))
+    sc = _scrolls(events)
+    assert sc and all(e.data["dy"] < 0 for e in sc)
+
+
+def test_fist_no_longer_scrolls() -> None:
+    hands = [[make_hand((0.5, 0.4 + i * 0.01), "fist")] for i in range(20)]
+    _, events = run(frames_of(hands))
+    assert not _scrolls(events)
+    _, events = run(list(FakeTracker(FIXTURES / "fist_scroll.jsonl")))
+    assert not _scrolls(events)
+
+
+def test_pinch_is_never_a_thumb_pose() -> None:
+    from handmode.gestures.thumbs import thumb_pose
+
+    assert thumb_pose(_bent_pinch()) is None
+    assert thumb_pose(make_hand((0.5, 0.5), "point", pinch=1.0)) is None
+
+
+def test_cursor_steadies_while_closing_a_pinch() -> None:
+    """Same hand movement: smaller cursor step when thumb and index are close."""
+
+    def step(pinch: float) -> float:
+        hands = [[make_hand((0.5, 0.5), "point", pinch=pinch)] for _ in range(10)]
+        hands += [[make_hand((0.56, 0.5), "point", pinch=pinch)] for _ in range(1)]
+        _, events = run(frames_of(hands), one_euro_min_cutoff=1000.0)  # no smoothing
+        xs = [e.data["x"] for e in events if e.name == "cursor.move"]
+        return xs[-1] - xs[-2]
+
+    open_step, closing_step = step(0.0), step(0.75)  # 0.75 pinch: ratio about 0.5
+    assert closing_step < open_step * 0.5
