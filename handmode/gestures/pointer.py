@@ -67,6 +67,11 @@ class PointerClick:
         return (t - self._last_up_t) * 1000 < self.cfg.get("click_debounce_ms", 150)
 
     # api ---------------------------------------------------------------
+    @property
+    def pressed(self) -> bool:
+        """True while the left button is held (pinch or tap in progress)."""
+        return self._method is not None
+
     def reset(self) -> list[GestureEvent]:
         """Call when the hand is lost or the mode changes: never leave the button held."""
         events: list[GestureEvent] = []

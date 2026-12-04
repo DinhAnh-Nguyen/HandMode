@@ -423,3 +423,52 @@ def test_thumbs_up_and_down_together_do_not_scroll() -> None:
     ]
     _, events = run(frames_of(hands))
     assert not _scrolls(events)
+
+
+def _peace(x: float) -> Hand:
+    return Hand(hand_landmarks((x, 0.5), 0.12, (False, True, True, False, False)), "Right", 0.95)
+
+
+def test_two_finger_swipe_right_switches_to_next_tab_once() -> None:
+    hands = [[_peace(0.3)] for _ in range(5)]
+    hands += [[_peace(0.3 + i * 0.12)] for i in range(1, 6)]
+    hands += [[_peace(0.9)] for _ in range(5)]
+    _, events = run(frames_of(hands))
+    tabs = [e.data["direction"] for e in events if e.name == "tab.switch"]
+    assert tabs == ["next"]
+
+
+def test_two_finger_swipe_left_goes_to_previous_tab() -> None:
+    hands = [[_peace(0.8)] for _ in range(5)]
+    hands += [[_peace(0.8 - i * 0.12)] for i in range(1, 6)]
+    _, events = run(frames_of(hands))
+    assert [e.data["direction"] for e in events if e.name == "tab.switch"] == ["prev"]
+
+
+def test_pointing_or_open_palm_swipe_never_switches_tabs() -> None:
+    for pose in ("point", "open"):
+        hands = [[make_hand((0.3 + i * 0.12, 0.5), pose)] for i in range(6)]
+        _, events = run(frames_of(hands))
+        assert "tab.switch" not in names(events), pose
+
+
+def test_slow_two_finger_move_does_not_switch_tabs() -> None:
+    hands = [[_peace(0.3 + i * 0.005)] for i in range(20)]
+    _, events = run(frames_of(hands))
+    assert "tab.switch" not in names(events)
+
+
+def test_cursor_holds_still_during_two_finger_pose() -> None:
+    hands = [[_peace(0.3 + i * 0.12)] for i in range(6)]
+    _, events = run(frames_of(hands))
+    assert "cursor.move" not in names(events)
+
+
+def test_pinch_release_in_two_finger_pose_never_sticks_the_button() -> None:
+    peace = (False, True, True, False, False)
+    pinched = Hand(hand_landmarks((0.5, 0.5), 0.12, peace, pinch=1.0), "Right", 0.95)
+    hands = [[_peace(0.5)] for _ in range(5)] + [[pinched] for _ in range(3)]
+    hands += [[_peace(0.5)] for _ in range(5)]
+    _, events = run(frames_of(hands))
+    n = names(events)
+    assert n.count("click.down") == 1 and n.count("click.up") == 1
