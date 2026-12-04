@@ -1,7 +1,7 @@
 """Gesture list shown on the Gestures page. Keep in sync with AGENTS.md section 8
 (and the Part 1 decisions in PR #2). Plain data, no Qt, so it is easy to test.
 
-pose: open | point | fist | thumb | thumbs_up | rock | pinch | pinch_mid | keys
+pose: open | point | peace | fist | thumb | thumbs_up | rock | pinch | pinch_mid | keys
 motion: none | follow | updown | toward | apart | leftright | swipe | double | release
 """
 
@@ -121,7 +121,6 @@ GESTURES: list[GestureInfo] = [
         "Thumb out, pointing left or right",
         "Seek video, speeds up while held",
         2,
-        available=False,
         pose="thumb",
         motion="leftright",
     ),
@@ -130,8 +129,16 @@ GESTURES: list[GestureInfo] = [
         "Fast open-palm swipe",
         "Snap the window (Win + arrow)",
         2,
-        available=False,
         pose="open",
+        motion="swipe",
+    ),
+    GestureInfo(
+        "Switch tab",
+        "Index and middle finger up, swipe fast left or right",
+        "Next tab (Ctrl+Tab) or previous tab (Ctrl+Shift+Tab)",
+        2,
+        available=False,
+        pose="peace",
         motion="swipe",
     ),
     GestureInfo(

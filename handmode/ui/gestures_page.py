@@ -39,6 +39,7 @@ POSE_FINGERS = {
     "thumb": (True, False, False, False, False),
     "thumbs_up": (True, False, False, False, False),
     "rock": (False, True, False, False, True),
+    "peace": (False, True, True, False, False),
     "pinch": (False, True, False, False, False),
     "pinch_mid": (False, False, True, False, False),
 }

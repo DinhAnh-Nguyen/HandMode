@@ -129,6 +129,7 @@ class Dispatcher:
             "zoom": self._on_zoom,
             "close.confirm": self._on_close,
             "close.undo": self._on_undo,
+            "tab.switch": self._on_tab,
             "snap": self._on_snap,
             "keyboard.toggle": self._on_keyboard,
             "voice.toggle": self._on_voice,
@@ -242,6 +243,10 @@ class Dispatcher:
 
     def _on_undo(self, e: GestureEvent) -> None:
         self.backend.keys("ctrl+shift+t")  # reopen the last closed tab
+
+    def _on_tab(self, e: GestureEvent) -> None:
+        prev = e.data.get("direction") == "prev"
+        self.backend.keys("ctrl+shift+tab" if prev else "ctrl+tab")
 
     def _on_close(self, e: GestureEvent) -> None:
         combo = CLOSE_KEYS.get(e.data.get("target", "tab"))
