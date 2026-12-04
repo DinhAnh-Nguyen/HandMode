@@ -157,3 +157,36 @@ def test_disabled_means_off_and_no_events() -> None:
     hands = [[make_hand((0.5, 0.5), "point")] for _ in range(5)]
     engine, events = run(frames_of(hands), enabled=False)
     assert engine.modes.mode is Mode.OFF and events == []
+
+
+def _tap_hands() -> list[list[Hand]]:
+    still = [[make_hand((0.5, 0.5), "point", scale=0.12)] for _ in range(8)]
+    push = [[make_hand((0.5, 0.5), "point", scale=s)] for s in (0.125, 0.135, 0.145)]
+    back = [[make_hand((0.5, 0.5), "point", scale=s)] for s in (0.13, 0.12, 0.12, 0.12)]
+    return still + push + back
+
+
+def test_tap_clicks_like_a_touchscreen() -> None:
+    _, events = run(frames_of(_tap_hands()), click_method="tap")
+    downs = [e for e in events if e.name == "click.down"]
+    assert len(downs) == 1 and downs[0].data["method"] == "tap"
+    assert names(events).count("click.up") == 1
+    assert names(events).index("click.down") < names(events).index("click.up")
+
+
+def test_tap_ignored_when_method_is_pinch() -> None:
+    _, events = run(frames_of(_tap_hands()), click_method="pinch")
+    assert "click.down" not in names(events)
+
+
+def test_both_methods_accept_pinch_and_tap() -> None:
+    pinch = [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(3)]
+    release = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
+    _, events = run(frames_of(_tap_hands() + release + pinch + release), click_method="both")
+    methods = [e.data["method"] for e in events if e.name == "click.down"]
+    assert methods == ["tap", "pinch"]
+
+
+def test_tap_fixture_from_bootstrap() -> None:
+    _, events = run(list(FakeTracker(FIXTURES / "tap_basic.jsonl")), click_method="tap")
+    assert "click.down" in names(events) and "click.up" in names(events)

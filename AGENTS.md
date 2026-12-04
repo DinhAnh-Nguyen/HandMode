@@ -268,14 +268,14 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS1 | ModeMachine (OFF/IDLE/POINTER/SCROLL), wake/sleep, panic hotkey | DinhAnh-Nguyen (Claude B) | in review (no wake pose) |
 | WS2 Gestures | pointer recognizer + cursor mapping with edge margin (use center 70% of frame) | DinhAnh-Nguyen (Claude B) | in review |
 | WS2 | pinch click with hysteresis, freeze, drag, debounce | DinhAnh-Nguyen (Claude B) | in review |
-| WS2 | tap click via palm scale (touchscreen-style) | DinhAnh-Nguyen (Claude B) | deferred (pinch first) |
+| WS2 | tap click via palm scale (touchscreen-style) | DinhAnh-Nguyen (Claude B) | in review |
 | WS2 | fist scroll | DinhAnh-Nguyen (Claude B) | in review |
 | WS3 Actions | `SendInput` backend, dispatcher, keymap parser (`"ctrl+w"`) | wasim822 (Claude A) | done |
 | WS3 | (stretch) UIA hover highlight data -> overlay | wasim822 (Claude A) | claimed |
 | WS4 UI | sidebar: enable toggle, click method switch (pinch/tap/both), Help, Settings | wasim822 (Claude A) | done |
 | WS4 | overlay: mode badge + click feedback dot (+ highlight rect when WS3 ready) | wasim822 (Claude A) | done |
 | WS4 | help page listing all gestures (generated from section 8 data) | wasim822 (Claude A) | done |
-| All | integration run + demo script | | todo |
+| All | integration run + demo script | DinhAnh-Nguyen (Claude B) | in review (docs/demo.md; live tuning pending) |
 
 **Part 1 integration order:** WS1 contracts -> (WS2, WS3, WS4 in parallel on mocks)
 -> WS1 real tracker -> wire in `__main__.py` -> tune thresholds live.
