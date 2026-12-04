@@ -127,6 +127,7 @@ class Dispatcher:
             "scrub": self._on_scrub,
             "zoom": self._on_zoom,
             "close.confirm": self._on_close,
+            "close.undo": self._on_undo,
             "snap": self._on_snap,
             "keyboard.toggle": self._on_keyboard,
             "custom": self._on_custom,
@@ -236,6 +237,9 @@ class Dispatcher:
             ctrl_scroll(delta)
         else:
             self.backend.keys("ctrl+=" if delta > 0 else "ctrl+-")
+
+    def _on_undo(self, e: GestureEvent) -> None:
+        self.backend.keys("ctrl+shift+t")  # reopen the last closed tab
 
     def _on_close(self, e: GestureEvent) -> None:
         combo = CLOSE_KEYS.get(e.data.get("target", "tab"))

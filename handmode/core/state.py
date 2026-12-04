@@ -30,6 +30,8 @@ class ModeMachine:
             return Mode.ZOOM
         if right is None:
             return Mode.IDLE
+        if right.fingers_up == (True, False, False, False, False):
+            return Mode.SCRUB  # thumb out, rest curled (checked before fist)
         if right.is_fist:
             return Mode.SCROLL
         return Mode.POINTER
