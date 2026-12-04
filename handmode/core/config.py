@@ -1,0 +1,136 @@
+"""Settings with defaults (AGENTS.md section 11).
+
+Every gesture threshold lives here. New keys must get a default in ``DEFAULTS``
+so old settings files keep working.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import os
+import threading
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+DEFAULTS: dict[str, Any] = {
+    "enabled": True,
+    "click_method": "pinch",  # "pinch" | "tap" | "both"
+    "pinch_down": 0.25,
+    "pinch_up": 0.40,
+    "click_freeze_ms": 120,
+    "tap_scale_jump": 0.12,
+    "tap_window_ms": 250,
+    "scroll_speed": 1.0,
+    "scroll_dead_zone": 0.02,
+    "one_euro_min_cutoff": 1.0,
+    "one_euro_beta": 0.01,
+    "frame_active_area": 0.7,
+    "wake_hold_ms": 500,
+    "sleep_after_ms": 2000,
+    "keyboard_prompt_enabled": True,
+    "voice_typing_enabled": True,
+    "punch_close_enabled": False,
+    "camera_index": 0,
+    "handedness": "right",
+    "custom_gestures": [],
+    # added by bootstrap (not in v1 schema, safe defaults)
+    "drag_hold_ms": 300,
+    "click_debounce_ms": 150,
+    "double_click_ms": 400,
+    "double_click_px": 10,
+    "panic_hotkey": "ctrl+alt+g",
+    # Part 1 decisions from PR #2
+    "punch_cancel_ms": 300,
+    "punch_scale_jump": 0.25,
+    "punch_window_ms": 200,
+    "double_punch_ms": 600,
+    "zoom_speed": 1.0,
+    "zoom_dead_zone": 0.02,
+    "rock_on_keyboard_enabled": True,
+}
+
+
+def default_path() -> Path:
+    base = os.environ.get("APPDATA") or str(Path.home() / ".config")
+    return Path(base) / "HandMode" / "settings.json"
+
+
+Listener = Callable[[str, Any], None]
+
+
+class Config:
+    def __init__(self, path: Path | None = None) -> None:
+        self.path = path
+        self._data: dict[str, Any] = copy.deepcopy(DEFAULTS)
+        self._lock = threading.RLock()
+        self._listeners: list[Listener] = []
+
+    def load(self, path: Path | None = None) -> Config:
+        if path is not None:
+            self.path = path
+        if self.path is None:
+            self.path = default_path()
+        if self.path.exists():
+            try:
+                stored = json.loads(self.path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                stored = {}
+            with self._lock:
+                for key, value in stored.items():
+                    self._data[key] = value
+        return self
+
+    def save(self) -> None:
+        if self.path is None:
+            self.path = default_path()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            text = json.dumps(self._data, indent=2)
+        self.path.write_text(text, encoding="utf-8")
+
+    def get(self, key: str, default: Any = None) -> Any:
+        with self._lock:
+            if key in self._data:
+                return self._data[key]
+        return DEFAULTS.get(key, default)
+
+    def __getitem__(self, key: str) -> Any:
+        with self._lock:
+            return self._data[key]
+
+    def set(self, key: str, value: Any) -> None:
+        with self._lock:
+            changed = self._data.get(key) != value
+            self._data[key] = value
+            listeners = list(self._listeners)
+        if changed:
+            for listener in listeners:
+                listener(key, value)
+
+    def update(self, values: dict[str, Any]) -> None:
+        for key, value in values.items():
+            self.set(key, value)
+
+    def reset(self) -> None:
+        with self._lock:
+            self._data = copy.deepcopy(DEFAULTS)
+
+    def snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            return copy.deepcopy(self._data)
+
+    def on_change(self, listener: Listener) -> Callable[[], None]:
+        with self._lock:
+            self._listeners.append(listener)
+
+        def remove() -> None:
+            with self._lock:
+                if listener in self._listeners:
+                    self._listeners.remove(listener)
+
+        return remove
+
+
+config = Config()
