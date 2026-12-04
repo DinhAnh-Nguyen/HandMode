@@ -1,6 +1,7 @@
 """Punch to close: a fist whose palm scale jumps fast (hand moving at the camera).
 
-Single punch = close tab, second punch while pending = close window.
+Single punch = close a tab (or the window, setting ``punch_target``); a second punch
+while one is pending = close the window.
 Fist pulled back fast (palm scale drops) within ``UNDO_WINDOW_S`` of a close =
 ``close.undo`` (reopen the tab). Outside that window pulling back does nothing,
 so moving a fist around while scrolling never reopens tabs.
@@ -78,6 +79,7 @@ class Punch:
 
         self._last_punch_t = f.t
         self._scales.clear()
-        target = "window" if self._pending else "tab"
+        first = "window" if self.cfg.get("punch_target", "tab") == "window" else "tab"
+        target = "window" if self._pending else first
         self._pending, self._pending_t = target, f.t
         return [GestureEvent("close.pending", f.t, {"target": target})]
