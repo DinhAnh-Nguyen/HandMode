@@ -72,14 +72,9 @@ class ModeMachine:
     ) -> Mode:
         if not enabled:
             return Mode.OFF
-        if (
-            right
-            and left
-            and right.is_open_palm
-            and left.is_open_palm
-            and math.dist(right.cursor, left.cursor) > ZOOM_MIN_SEPARATION
-        ):
-            return Mode.ZOOM
+        if right and left and math.dist(right.cursor, left.cursor) > ZOOM_MIN_SEPARATION:
+            # two hands in view = zoom only: never pointer, scroll or anything else
+            return Mode.ZOOM if right.is_open_palm and left.is_open_palm else Mode.IDLE
         if right is None:
             return Mode.IDLE
         if right.pinch < self._ms("pinch_up", 0.45):
