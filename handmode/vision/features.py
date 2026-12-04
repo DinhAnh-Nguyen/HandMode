@@ -10,8 +10,12 @@ from handmode.vision.filters import OneEuroFilter2D
 
 THUMB_IP, THUMB_TIP = 3, 4
 INDEX_TIP = 8
-# (tip, pip) for index, middle, ring, pinky
-FINGER_JOINTS = ((8, 6), (12, 10), (16, 14), (20, 18))
+# (tip, pip, mcp) for index, middle, ring, pinky
+FINGER_JOINTS = ((8, 6, 5), (12, 10, 9), (16, 14, 13), (20, 18, 17))
+# Margins keep "up" and "curled" apart, so a half-bent finger is neither.
+# A pinch bends the index but its tip stays well past the knuckle: not curled.
+UP_MARGIN = 1.10  # up: tip farther from the wrist than 1.10 x the middle joint
+CURL_MARGIN = 1.15  # curled: tip closer to the wrist than 1.15 x the knuckle
 
 
 def _dist(a: tuple[float, ...], b: tuple[float, ...]) -> float:
@@ -19,13 +23,25 @@ def _dist(a: tuple[float, ...], b: tuple[float, ...]) -> float:
 
 
 def fingers_up(hand: Hand) -> tuple[bool, bool, bool, bool, bool]:
-    """A finger is up when its tip is farther from the wrist than its middle joint."""
+    """A finger is up when its tip is clearly farther from the wrist than its middle joint."""
     lm = hand.landmarks
     wrist = lm[WRIST]
     # Thumb: tip farther from the pinky base than the thumb's IP joint.
     thumb = _dist(lm[THUMB_TIP], lm[PINKY_MCP]) > _dist(lm[THUMB_IP], lm[PINKY_MCP]) * 1.1
-    others = tuple(_dist(lm[tip], wrist) > _dist(lm[pip], wrist) for tip, pip in FINGER_JOINTS)
+    others = tuple(
+        _dist(lm[tip], wrist) > _dist(lm[pip], wrist) * UP_MARGIN for tip, pip, _ in FINGER_JOINTS
+    )
     return (thumb, others[0], others[1], others[2], others[3])
+
+
+def fingers_curled(hand: Hand) -> tuple[bool, bool, bool, bool]:
+    """Index..pinky folded into the palm (tip pulled back to about the knuckle)."""
+    lm = hand.landmarks
+    wrist = lm[WRIST]
+    c = tuple(
+        _dist(lm[tip], wrist) < _dist(lm[mcp], wrist) * CURL_MARGIN for tip, _, mcp in FINGER_JOINTS
+    )
+    return (c[0], c[1], c[2], c[3])
 
 
 def pinch_ratio(hand: Hand) -> float:
@@ -62,7 +78,7 @@ class FeatureExtractor:
             pinch=pinch_ratio(hand),
             palm_scale=palm_scale(hand),
             fingers_up=up,
-            is_fist=not any(up[1:]),
+            is_fist=all(fingers_curled(hand)),
             is_open_palm=all(up),
             velocity=velocity,
         )

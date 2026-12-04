@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPolygonF
 
 from handmode.core.config import Config
@@ -92,6 +92,34 @@ class GhostHand:
         margin = (1.0 - area) / 2.0
         return [QPointF((x - margin) / area * w, (y - margin) / area * h) for x, y in pts]
 
+    def layout(self, w: float, h: float, mode: str, cursor: Pt | None) -> list[list[QPointF]]:
+        """Screen positions of every hand's 21 points (empty when hidden)."""
+        if self.alpha <= 0.01 or not self.hands:
+            return []
+        out = []
+        k = min(max(float(self.cfg.get("hand_scale", 0.45)), 0.1), 1.5)
+        for pts in self.hands:
+            mapped = self._map(pts, w, h)
+            pinned = len(self.hands) == 1 and cursor is not None and mode == "POINTER"
+            if pinned:
+                dx, dy = cursor[0] - mapped[8].x(), cursor[1] - mapped[8].y()
+                mapped = [QPointF(q.x() + dx, q.y() + dy) for q in mapped]
+            # shrink around the index tip (pinned) or the palm center, so the ghost
+            # is a compact hint instead of covering the screen
+            anchor = mapped[8] if pinned else mapped[9]
+            out.append([anchor + (q - anchor) * k for q in mapped])
+        return out
+
+    def bounds(self, w: float, h: float, mode: str, cursor: Pt | None) -> QRect:
+        """Area the ghost covers (with room for glow and label), for partial repaints."""
+        rect = QRect()
+        for pts in self.layout(w, h, mode, cursor):
+            xs, ys = [q.x() for q in pts], [q.y() for q in pts]
+            r = QRect(int(min(xs)) - 80, int(min(ys)) - 20, int(max(xs) - min(xs)) + 160,
+                      int(max(ys) - min(ys)) + 70)  # fmt: skip
+            rect = rect.united(r)
+        return rect
+
     def paint(
         self,
         p: QPainter,
@@ -101,20 +129,8 @@ class GhostHand:
         cursor: Pt | None,
         pressed: bool,
     ) -> None:
-        if self.alpha <= 0.01 or not self.hands:
-            return
         color = QColor(theme.MODE_COLORS.get(mode, theme.ACCENT))
-        for i, pts in enumerate(self.hands):
-            mapped = self._map(pts, w, h)
-            pinned = len(self.hands) == 1 and cursor is not None and mode == "POINTER"
-            if pinned:
-                dx, dy = cursor[0] - mapped[8].x(), cursor[1] - mapped[8].y()
-                mapped = [QPointF(q.x() + dx, q.y() + dy) for q in mapped]
-            # shrink around the index tip (pinned) or the palm center, so the ghost
-            # is a compact hint instead of covering the screen
-            k = min(max(float(self.cfg.get("hand_scale", 0.45)), 0.1), 1.5)
-            anchor = mapped[8] if pinned else mapped[9]
-            mapped = [anchor + (q - anchor) * k for q in mapped]
+        for i, mapped in enumerate(self.layout(w, h, mode, cursor)):
             self._paint_hand(p, mapped, color)
             if i == 0:
                 self._paint_label(p, mapped[0], mode, pressed, color)
