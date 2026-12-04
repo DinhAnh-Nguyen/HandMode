@@ -64,7 +64,6 @@ class DebugView:
 
     def __init__(self) -> None:
         self.engine = GestureEngine(config, self._ignore)
-        self._fx: dict[str, FeatureExtractor] = {}
         self._times: list[float] = []
 
     @staticmethod
@@ -83,14 +82,11 @@ class DebugView:
             f"fps={self.fps():.0f}  hands={len(frame.hands)}  "
             f"mode={self.engine.modes.mode.name}  enabled={config.get('enabled', True)}"
         ]
-        seen = set()
         for hand in frame.hands:
             draw_hand(out, hand)
-            fx = self._fx.setdefault(hand.handedness, FeatureExtractor())
-            seen.add(hand.handedness)
-            rows += feature_lines(hand, fx(hand, frame.t))
-        for side in set(self._fx) - seen:
-            self._fx[side].reset()
+            # fresh extractor per hand: MediaPipe can label both hands the same side,
+            # and the shown values (pinch, palm scale, fingers) need no history
+            rows += feature_lines(hand, FeatureExtractor()(hand, frame.t))
         for i, line in enumerate(rows):
             text(out, line, i)
         if prompt:
