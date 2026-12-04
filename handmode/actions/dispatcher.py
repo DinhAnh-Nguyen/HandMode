@@ -7,6 +7,7 @@ Event payloads follow AGENTS.md section 5. Units:
 - zoom.delta: wheel units, positive = zoom in.
 - scrub: one arrow key per event (the recognizer emits events at rate_hz).
 - keyboard.toggle: shows / hides the Windows touch keyboard.
+- hover.rect {x, y, w, h} (physical px, from uia/hover.py): magnetic snap target.
 """
 
 from __future__ import annotations
@@ -93,6 +94,9 @@ def _tasklist() -> list[str]:
     return out.splitlines()
 
 
+MAGNET_MAX_PX = 320  # only snap to targets smaller than this (buttons, links)
+MAGNET_MARGIN_PX = 12
+
 SNAP_KEYS = {"left": "win+left", "right": "win+right", "up": "win+up", "down": "win+down"}
 CLOSE_KEYS = {"tab": "ctrl+w", "window": "alt+f4"}
 
@@ -112,6 +116,7 @@ class Dispatcher:
         self.screen = screen
         self.osk = osk or OnScreenKeyboard()
         self._held: set[str] = set()
+        self._hover: tuple[int, int, int, int] | None = None
         self._unsubs: list[Callable[[], None]] = []
         self._handlers: dict[str, Callable[[GestureEvent], None]] = {
             "cursor.move": self._on_move,
@@ -126,6 +131,7 @@ class Dispatcher:
             "snap": self._on_snap,
             "keyboard.toggle": self._on_keyboard,
             "custom": self._on_custom,
+            "hover.rect": self._on_hover,
         }
 
     # lifecycle ---------------------------------------------------------
@@ -168,9 +174,28 @@ class Dispatcher:
         y = min(max(y, 0.0), 1.0)
         return round(x * (w - 1)), round(y * (h - 1))
 
+    def snap(self, px: int, py: int) -> tuple[int, int]:
+        """Magnetic snap: pull the cursor toward the center of a small hovered target."""
+        rect = self._hover
+        if rect is None or not self.cfg.get("magnetic_snap_enabled", True):
+            return px, py
+        x, y, w, h = rect
+        if w > MAGNET_MAX_PX or h > MAGNET_MAX_PX:
+            return px, py
+        m = MAGNET_MARGIN_PX
+        if not (x - m <= px <= x + w + m and y - m <= py <= y + h + m):
+            return px, py
+        k = min(max(float(self.cfg.get("magnet_strength", 0.45)), 0.0), 1.0)
+        cx, cy = x + w / 2, y + h / 2
+        return round(px + (cx - px) * k), round(py + (cy - py) * k)
+
     def _move_to(self, data: dict) -> None:
         if "x" in data and "y" in data:
-            self.backend.move_cursor(*self.to_px(data["x"], data["y"]))
+            self.backend.move_cursor(*self.snap(*self.to_px(data["x"], data["y"])))
+
+    def _on_hover(self, e: GestureEvent) -> None:
+        d = e.data
+        self._hover = (int(d["x"]), int(d["y"]), int(d["w"]), int(d["h"])) if d else None
 
     def _on_move(self, e: GestureEvent) -> None:
         self._move_to(e.data)
