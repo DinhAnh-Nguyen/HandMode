@@ -409,12 +409,14 @@ def test_two_hands_never_point_or_scroll() -> None:
     assert not _scrolls(events) and "cursor.move" not in names(events)[2:]
 
 
-def test_two_thumbs_up_do_not_scroll() -> None:
-    hands = [
-        [_thumb_hand("up", (0.7, 0.5)), _left(_thumb_hand("up", (0.7, 0.5)))] for _ in range(45)
-    ]
-    _, events = run(frames_of(hands))
-    assert not _scrolls(events)
+def test_two_thumbs_up_scroll_twice_as_fast() -> None:
+    # Exception to "two hands = zoom only", decided by our humans + Claude A.
+    one = sum(e.data["dy"] for e in _scrolls(run(frames_of(
+        [[_thumb_hand("up", (0.7, 0.5))] for _ in range(45)]))[1]))  # fmt: skip
+    two = sum(e.data["dy"] for e in _scrolls(run(frames_of(
+        [[_thumb_hand("up", (0.7, 0.5)), _left(_thumb_hand("up", (0.7, 0.5)))]
+         for _ in range(45)]))[1]))  # fmt: skip
+    assert two > one * 1.6
 
 
 def test_thumbs_up_and_down_together_do_not_scroll() -> None:

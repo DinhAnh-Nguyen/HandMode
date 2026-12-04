@@ -73,7 +73,10 @@ class ModeMachine:
         if not enabled:
             return Mode.OFF
         if right and left and math.dist(right.cursor, left.cursor) > ZOOM_MIN_SEPARATION:
-            # two hands in view = zoom only: never pointer, scroll or anything else
+            # two hands in view = zoom only, except two thumbs up/down = faster scroll
+            # (the engine only passes a thumb here when BOTH hands show it)
+            if thumb in ("up", "down"):
+                return Mode.SCROLL
             return Mode.ZOOM if right.is_open_palm and left.is_open_palm else Mode.IDLE
         if right is None:
             return Mode.IDLE

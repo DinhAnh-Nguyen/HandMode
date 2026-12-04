@@ -111,6 +111,8 @@ class GestureEngine:
         right, left = feats.get(main), feats.get(other)
 
         thumb, thumb_hands = self._thumbs(main, other)
+        if right and left and thumb_hands < 2:
+            thumb = None  # two hands: only a two-thumb scroll may act (besides zoom)
         enabled = bool(self.cfg.get("enabled", True))
         changed = self.modes.update(enabled, right, left, frame.t, thumb)
         mode = self.modes.mode
