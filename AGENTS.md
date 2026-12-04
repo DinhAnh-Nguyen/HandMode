@@ -188,6 +188,7 @@ class DepthProvider(Protocol):
 | `text.focus` / `text.blur` | `{rect}` | uia/focus |
 | `custom` | `{gesture_id, action}` | custom (Part 3) |
 | `keyboard.toggle` | `{}` | rock_on (index + pinky up) |
+| `hand.frame` | `{hands: [{landmarks: [[x, y], ...21], handedness}]}` raw normalized + mirrored (not mapped to the screen); `hands: []` when none. Max 30/s | gestures engine (every processed frame) |
 
 ---
 
@@ -318,6 +319,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 ## 10. Contract change log
 - v1: initial contracts (section 5).
 - v2: added `keyboard.toggle` event (rock-on gesture toggles the on-screen keyboard). Agreed in PR #2.
+- v3: added `hand.frame` event so the overlay can draw the tracked hand (setting `show_hand`). Proposed in PR #11.
 
 ---
 
