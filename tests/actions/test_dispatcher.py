@@ -1,0 +1,80 @@
+from handmode.actions.dispatcher import Dispatcher
+from handmode.actions.fake_input import FakeInput
+from handmode.core.bus import EventBus
+from handmode.core.config import Config
+from handmode.core.contracts import GestureEvent
+
+
+class FakeOsk:
+    def __init__(self):
+        self.toggles = 0
+
+    def toggle(self):
+        self.toggles += 1
+
+
+def setup():
+    bus, fake, cfg, osk = EventBus(), FakeInput(), Config(), FakeOsk()
+    d = Dispatcher(bus, fake, cfg, screen=lambda: (1001, 501), osk=osk).attach()
+    return bus, fake, cfg, osk, d
+
+
+def send(bus, name, **data):
+    bus.publish(GestureEvent(name, 0.0, data))
+    bus.dispatch_pending()
+
+
+def test_cursor_maps_to_pixels_and_clamps():
+    bus, fake, *_ = setup()
+    send(bus, "cursor.move", x=0.5, y=0.5)
+    send(bus, "cursor.move", x=1.4, y=-0.2)
+    assert fake.calls == [("move_cursor", (500, 250)), ("move_cursor", (1000, 0))]
+
+
+def test_click_and_drag_sequence():
+    bus, fake, *_ = setup()
+    send(bus, "click.down", x=0.1, y=0.1, method="pinch")
+    send(bus, "click.down", x=0.1, y=0.1, method="pinch")  # duplicate down ignored
+    send(bus, "cursor.move", x=0.2, y=0.1)
+    send(bus, "click.up", x=0.2, y=0.1, method="pinch")
+    assert fake.names() == [
+        "move_cursor",
+        "mouse_down",
+        "move_cursor",
+        "move_cursor",
+        "move_cursor",
+        "mouse_up",
+    ]
+
+
+def test_keys_for_close_snap_scrub_zoom_scroll():
+    bus, fake, *_ = setup()
+    send(bus, "close.confirm", target="tab")
+    send(bus, "close.confirm", target="window")
+    send(bus, "close.pending", target="tab")  # no action until confirm
+    send(bus, "snap", direction="left")
+    send(bus, "scrub", direction=1, rate_hz=4)
+    send(bus, "zoom", delta=-120)
+    send(bus, "scroll", dy=240)
+    assert fake.calls == [
+        ("keys", ("ctrl+w",)),
+        ("keys", ("alt+f4",)),
+        ("keys", ("win+left",)),
+        ("keys", ("right",)),
+        ("keys", ("ctrl+-",)),
+        ("scroll", (240, 0)),
+    ]
+
+
+def test_keyboard_toggle():
+    bus, _, _, osk, _ = setup()
+    send(bus, "keyboard.toggle")
+    assert osk.toggles == 1
+
+
+def test_disabled_drops_events_and_releases_held_button():
+    bus, fake, cfg, *_ = setup()
+    send(bus, "click.down", x=0.5, y=0.5, method="pinch")
+    cfg.set("enabled", False)
+    send(bus, "cursor.move", x=0.1, y=0.1)
+    assert fake.names() == ["move_cursor", "mouse_down", "mouse_up"]
