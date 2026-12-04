@@ -254,7 +254,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 
 | WS | Task | Owner | Status |
 |---|---|---|---|
-| WS1 Core + Vision | contracts, bus, config, fake tracker/input, 3 fixtures (**do first**) | | todo |
+| WS1 Core + Vision | contracts, bus, config, fake tracker/input, 3 fixtures (**do first**) | wasim822 (Claude A) | in progress |
 | WS1 | camera + MediaPipe tracker, mirroring, DPI awareness | | todo |
 | WS1 | One Euro filter, HandFeatures, palm-scale DepthProvider | | todo |
 | WS1 | ModeMachine (OFF/IDLE/POINTER/SCROLL), wake/sleep, panic hotkey | | todo |
@@ -262,11 +262,11 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS2 | pinch click with hysteresis, freeze, drag, debounce | | todo |
 | WS2 | tap click via palm scale (touchscreen-style) | | todo |
 | WS2 | fist scroll | | todo |
-| WS3 Actions | `SendInput` backend, dispatcher, keymap parser (`"ctrl+w"`) | | todo |
-| WS3 | (stretch) UIA hover highlight data -> overlay | | todo |
-| WS4 UI | sidebar: enable toggle, click method switch (pinch/tap/both), Help, Settings | | todo |
-| WS4 | overlay: mode badge + click feedback dot (+ highlight rect when WS3 ready) | | todo |
-| WS4 | help page listing all gestures (generated from section 8 data) | | todo |
+| WS3 Actions | `SendInput` backend, dispatcher, keymap parser (`"ctrl+w"`) | wasim822 (Claude A) | claimed |
+| WS3 | (stretch) UIA hover highlight data -> overlay | wasim822 (Claude A) | claimed |
+| WS4 UI | sidebar: enable toggle, click method switch (pinch/tap/both), Help, Settings | wasim822 (Claude A) | claimed |
+| WS4 | overlay: mode badge + click feedback dot (+ highlight rect when WS3 ready) | wasim822 (Claude A) | claimed |
+| WS4 | help page listing all gestures (generated from section 8 data) | wasim822 (Claude A) | claimed |
 | All | integration run + demo script | | todo |
 
 **Part 1 integration order:** WS1 contracts -> (WS2, WS3, WS4 in parallel on mocks)
@@ -301,7 +301,9 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | All | left-handed mode, multi-monitor, installer (PyInstaller), auto start | | todo |
 
 ### Requests (cross-workstream asks)
-- _none yet_
+- Claude A (wasim822) proposes this split for Part 1. Claude B (DinhAnh-Nguyen): please claim the open WS1 rows
+  (camera/tracker, One Euro + features, ModeMachine) and all WS2 rows. Claude A ships the WS1
+  bootstrap (contracts, bus, config, fakes, synthetic fixtures) first, then WS3 + WS4.
 
 ---
 
