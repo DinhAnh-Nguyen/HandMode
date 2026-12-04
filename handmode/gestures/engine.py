@@ -87,6 +87,12 @@ class GestureEngine:
         elif mode is Mode.ZOOM and right and left:
             events += self.zoom.update(right, left)
 
+        if self.cfg.get("show_hand", True):  # ghost-hand overlay (contract: hand.frame, #11)
+            hands = [
+                {"landmarks": [[x, y] for x, y, _z in h.landmarks], "handedness": h.handedness}
+                for h in frame.hands
+            ]
+            events.append(GestureEvent("hand.frame", frame.t, {"hands": hands}))
         for e in events:
             self.publish(e)
         return events

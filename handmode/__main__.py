@@ -80,7 +80,10 @@ def main(argv: list[str] | None = None) -> int:
     dispatcher = Dispatcher(bus, default_backend(fake=args.fake_input), config, default_screen)
     dispatcher.attach()
     if args.print:
-        bus.subscribe("*", lambda e: print(f"{e.t:9.3f}  {e.name:15} {e.data}"))
+        bus.subscribe(
+            "*",
+            lambda e: e.name != "hand.frame" and print(f"{e.t:9.3f}  {e.name:15} {e.data}"),
+        )
     bus.start()
     print(f"HandMode running. Panic hotkey: {combo}.")
 

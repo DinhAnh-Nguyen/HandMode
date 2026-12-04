@@ -14,7 +14,8 @@ FIXTURES = Path(__file__).parent.parent / "fixtures"
 
 class Cfg:
     def __init__(self, **overrides: object) -> None:
-        self.values = {**DEFAULTS, "punch_close_enabled": True, **overrides}
+        base = {**DEFAULTS, "punch_close_enabled": True, "show_hand": False}
+        self.values = {**base, **overrides}
 
     def get(self, key: str, default: object = None) -> object:
         return self.values.get(key, default)
@@ -274,3 +275,13 @@ def test_pull_back_right_after_punch_is_not_undo() -> None:
     hands += _pull_back_frames()
     _, events = run(frames_of(hands))
     assert "close.confirm" in names(events) and "close.undo" not in names(events)
+
+
+def test_hand_frame_published_only_when_show_hand_on() -> None:
+    hands = [[make_hand((0.5, 0.5), "point")], []]
+    _, on = run(frames_of(hands), show_hand=True)
+    frames = [e for e in on if e.name == "hand.frame"]
+    assert len(frames) == 2
+    assert len(frames[0].data["hands"][0]["landmarks"]) == 21 and frames[1].data["hands"] == []
+    _, off = run(frames_of(hands), show_hand=False)
+    assert "hand.frame" not in names(off)
