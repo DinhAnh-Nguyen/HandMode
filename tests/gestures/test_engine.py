@@ -190,3 +190,87 @@ def test_both_methods_accept_pinch_and_tap() -> None:
 def test_tap_fixture_from_bootstrap() -> None:
     _, events = run(list(FakeTracker(FIXTURES / "tap_basic.jsonl")), click_method="tap")
     assert "click.down" in names(events) and "click.up" in names(events)
+
+
+def _side_thumb(direction: int, x: float = 0.5) -> Hand:
+    """Thumb out horizontally (direction +1 right / -1 left), other fingers curled."""
+    base = make_hand((x, 0.5), "thumb")
+    lm = list(base.landmarks)
+    mcp = lm[2]
+    lm[3] = (mcp[0] + 0.04, mcp[1], 0.0)
+    lm[4] = (mcp[0] + 0.08, mcp[1], 0.0)
+    if direction < 0:  # a real hand rotates as a whole: mirror it around the wrist
+        lm = [(2 * lm[0][0] - p[0], p[1], p[2]) for p in lm]
+    return Hand(lm, "Right", 0.95)
+
+
+def test_thumb_right_scrubs_right_at_once_and_ramps() -> None:
+    hands = [[_side_thumb(+1)] for _ in range(90)]  # 3 s at 30 fps
+    engine, events = run(frames_of(hands))
+    assert engine.modes.mode is Mode.SCRUB
+    scrubs = [e for e in events if e.name == "scrub"]
+    assert scrubs[0].t == 0.0  # no delay on the first step
+    assert all(e.data["direction"] == 1 for e in scrubs)
+    assert scrubs[-1].data["rate_hz"] > scrubs[0].data["rate_hz"]
+    # 2 to 10 Hz ramp over 2 s, then 10 Hz: roughly 12 + 10 steps in 3 s
+    assert 15 <= len(scrubs) <= 30
+
+
+def test_thumb_left_scrubs_left() -> None:
+    _, events = run(frames_of([[_side_thumb(-1)] for _ in range(10)]))
+    dirs = {e.data["direction"] for e in events if e.name == "scrub"}
+    assert dirs == {-1}
+
+
+def test_thumbs_up_does_not_scrub() -> None:
+    _, events = run(frames_of([[make_hand((0.5, 0.5), "thumb")] for _ in range(10)]))
+    assert "scrub" not in names(events)
+
+
+def test_fast_open_palm_swipe_snaps_once() -> None:
+    hands = [[make_hand((0.2 + i * 0.12, 0.5), "open")] for i in range(6)]
+    hands += [[make_hand((0.9, 0.5), "open")] for _ in range(5)]
+    _, events = run(frames_of(hands))
+    snaps = [e.data["direction"] for e in events if e.name == "snap"]
+    assert snaps == ["right"]
+
+
+def test_slow_open_palm_does_not_snap() -> None:
+    hands = [[make_hand((0.3 + i * 0.005, 0.5), "open")] for i in range(20)]
+    _, events = run(frames_of(hands))
+    assert "snap" not in names(events)
+
+
+def _pull_back_frames() -> list[list[Hand]]:
+    return [[make_hand((0.5, 0.5), "fist", scale=0.16 * (1 - 0.1 * i))] for i in range(4)]
+
+
+def test_fist_pulled_back_after_close_undoes_it() -> None:
+    hands = [[make_hand((0.5, 0.5), "fist")] for _ in range(5)] + _punch_frames()
+    hands += [[make_hand((0.5, 0.5), "fist", scale=0.16)] for _ in range(60)]  # wait 2 s
+    hands += _pull_back_frames()
+    _, events = run(frames_of(hands))
+    n = names(events)
+    assert n.count("close.undo") == 1 and n.index("close.confirm") < n.index("close.undo")
+
+
+def test_pull_back_without_recent_close_does_nothing() -> None:
+    hands = [[make_hand((0.5, 0.5), "fist", scale=0.16)] for _ in range(5)] + _pull_back_frames()
+    _, events = run(frames_of(hands))
+    assert "close.undo" not in names(events)
+
+
+def test_one_frame_glitch_does_not_snap() -> None:
+    hands = [[make_hand((0.3, 0.5), "open")] for _ in range(5)]
+    hands += [[make_hand((0.7, 0.5), "open")]]  # tracker jumps for one frame
+    hands += [[make_hand((0.3, 0.5), "open")] for _ in range(5)]
+    _, events = run(frames_of(hands))
+    assert "snap" not in names(events)
+
+
+def test_pull_back_right_after_punch_is_not_undo() -> None:
+    hands = [[make_hand((0.5, 0.5), "fist")] for _ in range(5)] + _punch_frames()
+    hands += [[make_hand((0.5, 0.5), "fist", scale=0.17)] for _ in range(12)]
+    hands += _pull_back_frames()
+    _, events = run(frames_of(hands))
+    assert "close.confirm" in names(events) and "close.undo" not in names(events)

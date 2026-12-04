@@ -11,6 +11,8 @@ from handmode.gestures.pointer import PointerClick
 from handmode.gestures.punch import Punch
 from handmode.gestures.rock_on import RockOn, is_rock_on
 from handmode.gestures.scroll import FistScroll
+from handmode.gestures.scrub import Scrub
+from handmode.gestures.snap import SwipeSnap
 from handmode.gestures.zoom import TwoHandZoom
 from handmode.vision.features import FeatureExtractor
 
@@ -27,12 +29,16 @@ class GestureEngine:
         self.zoom = TwoHandZoom(cfg)
         self.punch = Punch(cfg)
         self.rock_on = RockOn(cfg)
+        self.scrub = Scrub(cfg)
+        self.snap = SwipeSnap(cfg)
+        self._hands: dict[str, Hand] = {}
 
     def _features(self, frame: HandFrame) -> dict[str, HandFeatures]:
         by_side: dict[str, Hand] = {}
         for hand in frame.hands:  # keep the most confident hand per side
             if hand.handedness not in by_side or hand.score > by_side[hand.handedness].score:
                 by_side[hand.handedness] = hand
+        self._hands = by_side
         out: dict[str, HandFeatures] = {}
         for side, fx in self._fx.items():
             if side in by_side:
@@ -59,6 +65,8 @@ class GestureEngine:
                 self.scroll.reset()
             if mode is not Mode.ZOOM:
                 self.zoom.reset()
+            if mode is not Mode.SCRUB:
+                self.scrub.reset()
             if mode in (Mode.OFF, Mode.IDLE, Mode.ZOOM):
                 self.punch.reset()
             if mode is Mode.OFF:
@@ -68,11 +76,14 @@ class GestureEngine:
         if mode is Mode.POINTER and right:
             events += self.punch.update(right)  # open palm cancels a pending close
             events += self.rock_on.update(right)
+            events += self.snap.update(right)
             if not is_rock_on(right):
                 events += self.pointer.update(right)
         elif mode is Mode.SCROLL and right:
             events += self.punch.update(right)
             events += self.scroll.update(right)
+        elif mode is Mode.SCRUB and main in self._hands:
+            events += self.scrub.update(self._hands[main], frame.t)
         elif mode is Mode.ZOOM and right and left:
             events += self.zoom.update(right, left)
 
