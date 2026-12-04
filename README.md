@@ -78,6 +78,11 @@ clicked). Action types:
 Each row has an on/off switch, **Test** (runs the action now), **Edit** and **Delete**.
 **Export / Import** share your bindings as a JSON file.
 
+**Per-app** (in the editor): limit a gesture to some apps ("Only works in: chrome.exe"), or
+give it a different action in one app ("vlc.exe: space"), so the same pose can mean
+"new tab" in the browser and "play / pause" in the video player. The app picker lists the
+apps that are open right now.
+
 A click-through overlay shows the current mode, a ring at the cursor, click ripples, the
 hover glow and the "Closing tab..." countdown.
 

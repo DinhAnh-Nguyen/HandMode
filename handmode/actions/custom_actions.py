@@ -150,3 +150,34 @@ def run_action(
         threading.Thread(target=run_steps, args=(steps, backend, launcher), daemon=True).start()
     else:
         run_steps(steps, backend, launcher)
+
+
+def _app_key(name: str) -> str:
+    from handmode.uia.foreground import normalize_app
+
+    return normalize_app(name)
+
+
+def uses_apps(gesture: dict) -> bool:
+    return bool(gesture.get("apps") or gesture.get("app_actions"))
+
+
+def resolve_action(gesture: dict | None, fallback: str, app: str | None) -> str | None:
+    """Per-app profiles. Which action runs for this gesture in the app in front?
+
+    - ``app_actions`` {"vlc.exe": "keys:space"}: a different action in that app
+    - ``apps`` ["chrome.exe"]: only run in these apps (empty = every app)
+    Returns None when the gesture should do nothing here.
+    """
+    if gesture is None:
+        return fallback or None
+    if not gesture.get("enabled", True):
+        return None
+    app = _app_key(app) if app else None
+    overrides = {_app_key(k): v for k, v in (gesture.get("app_actions") or {}).items()}
+    if app and overrides.get(app):
+        return overrides[app]
+    only = {_app_key(a) for a in gesture.get("apps") or []}
+    if only and app not in only:
+        return None
+    return gesture.get("action") or fallback or None

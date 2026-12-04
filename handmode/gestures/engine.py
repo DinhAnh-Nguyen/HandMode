@@ -13,6 +13,7 @@ from handmode.gestures.rock_on import RockOn, is_rock_on
 from handmode.gestures.scroll import ThumbScroll
 from handmode.gestures.scrub import Scrub
 from handmode.gestures.snap import SwipeSnap
+from handmode.gestures.tab_swipe import TabSwipe, is_two_finger_pose
 from handmode.gestures.thumbs import thumb_pose
 from handmode.gestures.zoom import TwoHandZoom
 from handmode.vision.features import FeatureExtractor
@@ -32,6 +33,7 @@ class GestureEngine:
         self.rock_on = RockOn(cfg)
         self.scrub = Scrub(cfg)
         self.snap = SwipeSnap(cfg)
+        self.tab_swipe = TabSwipe(cfg)
         self._hands: dict[str, Hand] = {}
 
     def _assign_sides(self, frame: HandFrame) -> dict[str, Hand]:
@@ -92,6 +94,7 @@ class GestureEngine:
             if mode is not Mode.POINTER:
                 events += self.pointer.reset()
                 self.rock_on.reset()
+                self.tab_swipe.reset()
             if mode is not Mode.SCROLL:
                 self.scroll.reset()
             if mode is not Mode.ZOOM:
@@ -108,7 +111,16 @@ class GestureEngine:
             events += self.punch.update(right)  # open palm cancels a pending close
             events += self.rock_on.update(right)
             events += self.snap.update(right)
-            if not is_rock_on(right):
+            raw = self._hands.get(main)
+            two_finger = raw is not None and is_two_finger_pose(right, raw)
+            if raw is not None:
+                events += self.tab_swipe.update(right, raw)
+            # hold the cursor still during rock-on and a two-finger swipe, but never
+            # block a pinch (people pinch with the middle finger up too)
+            pinching = right.pinch < self.cfg.get("pinch_up", 0.40)
+            # a held button always gets its update, or its release frame is lost
+            busy = pinching or self.pointer.pressed
+            if not is_rock_on(right) and (not two_finger or busy):
                 events += self.pointer.update(right)
         elif mode is Mode.SCROLL and right:
             events += self.scroll.update(thumb, frame.t, hands=thumb_hands)

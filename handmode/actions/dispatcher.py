@@ -10,7 +10,8 @@ Event payloads follow AGENTS.md section 5. Units:
 - voice.toggle: starts / stops Windows voice typing (Win+H).
 - hover.rect {x, y, w, h} (physical px, from uia/hover.py): magnetic snap target.
 - custom {gesture_id, action}: action string from actions/custom_actions.py
-  (keys:, launch:, text:, macro:).
+  (keys:, launch:, text:, macro:). Per-app profiles: the gesture's ``apps`` /
+  ``app_actions`` in cfg["custom_gestures"] pick the action for the foreground app.
 """
 
 from __future__ import annotations
@@ -20,7 +21,13 @@ import subprocess
 import sys
 from collections.abc import Callable
 
-from handmode.actions.custom_actions import Launcher, default_launcher, run_action
+from handmode.actions.custom_actions import (
+    Launcher,
+    default_launcher,
+    resolve_action,
+    run_action,
+    uses_apps,
+)
 from handmode.core.bus import EventBus
 from handmode.core.config import Config
 from handmode.core.contracts import GestureEvent, InputBackend
@@ -114,9 +121,11 @@ class Dispatcher:
         screen: ScreenFn,
         osk: OnScreenKeyboard | None = None,
         launcher: Launcher = default_launcher,
+        foreground: Callable[[], str | None] | None = None,
     ) -> None:
         self.bus = bus
         self.launcher = launcher
+        self.foreground = foreground or _foreground_app
         self.backend = backend
         self.cfg = cfg
         self.screen = screen
@@ -273,9 +282,22 @@ class Dispatcher:
             self.backend.keys("win+h")  # Windows voice typing (starts / stops)
 
     def _on_custom(self, e: GestureEvent) -> None:
-        action = e.data.get("action")
-        if isinstance(action, str) and action:
+        fallback = e.data.get("action")
+        fallback = fallback if isinstance(fallback, str) else ""
+        gid = e.data.get("gesture_id")
+        gesture = next(
+            (g for g in self.cfg.get("custom_gestures", []) or [] if g.get("id") == gid), None
+        )
+        app = self.foreground() if gesture is not None and uses_apps(gesture) else None
+        action = resolve_action(gesture, fallback, app)  # per-app profiles
+        if action:
             run_action(action, self.backend, self.launcher)
+
+
+def _foreground_app() -> str | None:
+    from handmode.uia.foreground import foreground_app
+
+    return foreground_app()
 
 
 def default_backend(fake: bool = False) -> InputBackend:

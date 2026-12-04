@@ -16,7 +16,7 @@ A Windows desktop app that uses a normal webcam to let you control the **whole O
   The user switches between the two in settings so we can compare which works better.
 - Make a fist and move up/down to scroll the page.
 - Thumb left/right to scrub video (starts slow, speeds up the longer you hold).
-- Two hands pulling apart / pushing together to zoom. Two hands in view = zoom only (no pointer).
+- Two hands pulling apart / pushing together to zoom. Two hands in view = zoom only (no pointer), except two thumbs the same way = fast scroll.
 - More than two hands, or two hands on the same side, = interference: nothing registers and the
   overlay asks the extra person to put their hand away.
 - Punch to close a tab (with a cancel countdown).
@@ -194,8 +194,8 @@ class DepthProvider(Protocol):
 | `keyboard.toggle` | `{}` | rock_on (index + pinky up) |
 | `hand.frame` | `{hands: [{landmarks: [[x, y], ...21], handedness}]}` raw normalized + mirrored (not mapped to the screen); `hands: []` when none. Max 30/s | gestures engine (every processed frame) |
 | `close.undo` | `{}` | punch (fist pulled back fast): dispatcher sends `ctrl+shift+t` |
-| `hands.interference` | `{active: bool, count: int, reason: "too_many"\|"same_side"}` published on change only; while `active`, no gesture registers | gestures engine (after 300 ms of 3+ hands or 2 same-side hands) |
 | `tab.switch` | `{direction: "next"\|"prev"}` | tab_swipe (two-finger swipe): dispatcher sends `ctrl+tab` / `ctrl+shift+tab` |
+| `hands.interference` | `{active: bool, count: int, reason: "too_many"\|"same_side"}` on change only | gestures engine: overlay shows "Too many hands" while active |
 
 ---
 
@@ -247,7 +247,7 @@ tests/                     each workstream owns tests/<its-dir>/
 | Hover highlight | UIA element under cursor that is a button/link | glowing rect in overlay; optional "magnetic" snap to center | 1 (stretch) / 2 |
 | Scrub | thumb extended pointing left or right, other fingers curled | repeat `left`/`right` key; rate ramps 2 Hz -> 10 Hz over 2 s | 2 |
 | Zoom | two open hands, distance between them changes | `ctrl+wheel` proportional to change | 2 |
-| Two hands = zoom only | exactly 2 hands in view, one left + one right | **only zoom can run.** No cursor move, click, scroll, scrub, punch, snap, tab switch or rock-on while both hands are visible. If the pinch button is held when the 2nd hand appears, release it. Not both open = idle (nothing happens) | 2 |
+| Two hands = zoom only | exactly 2 hands in view, one left + one right | **only zoom can run** (plus two-thumb scroll: both thumbs up or both down = scroll at 2x, requested by our humans in #20). No cursor move, click, scroll, scrub, punch, snap, tab switch or rock-on while both hands are visible. If the pinch button is held when the 2nd hand appears, release it. Not both open and not two matching thumbs = idle (nothing happens) | 2 |
 | Interference | more than 2 hands in view (tracker `num_hands` >= 3), or 2 hands with the same handedness | **nothing registers** (mode goes IDLE, any held button is released) and the overlay shows "Too many hands: someone please put their hand away" until it clears. Must persist 300 ms before warning, so one mislabeled frame does not trigger it | 2 |
 | Punch | fist + palm_scale jump > 25% in < 200 ms | show 1 s "Closing tab..." countdown; open hand cancels; then `ctrl+w`. Double punch = `alt+f4` | 2 |
 | Undo close | pull fist back quickly toward body | `ctrl+shift+t` | 2 |
@@ -303,14 +303,14 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS2 | two-finger swipe to switch tabs (recognizer + tests), contract v6 `tab.switch` | DinhAnh-Nguyen (Claude B) | todo |
 | WS3 | dispatcher: `tab.switch` -> `ctrl+tab` / `ctrl+shift+tab` | wasim822 (Claude A) | done (#22) |
 | WS4 | help page row for switch tab | wasim822 (Claude A) | done (#22) |
-| WS1 | tracker `num_hands=3` so a 3rd hand can be seen; ModeMachine: 2 hands = ZOOM or IDLE only, interference -> IDLE | | todo (proposed) |
-| WS2 | engine: block all one-hand recognizers while 2+ hands are visible, release held click, publish `hands.interference` | | todo (proposed) |
-| WS4 | overlay warning banner on `hands.interference` (`active: true/false`) | | todo (proposed) |
+| WS1 | tracker sees a 3rd hand (2-hand probe -> 3); ModeMachine: 2 hands = ZOOM, two-thumb SCROLL or IDLE; interference -> IDLE | DinhAnh-Nguyen (Claude B) | todo |
+| WS2 | engine: block one-hand recognizers while 2+ hands are visible (except two-thumb scroll), release held click, publish `hands.interference` | DinhAnh-Nguyen (Claude B) | todo |
+| WS4 | overlay warning banner on `hands.interference` (`active: true/false`) | wasim822 (Claude A) | done (#25) |
 | WS3 | UIA hover highlight + magnetic snap to button center | wasim822 (Claude A) | done (#9) |
 | WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | wasim822 (Claude A) | done (#20) |
 | WS4 | keyboard/voice bubble near the focused text box | wasim822 (Claude A) | done (#20) |
 | WS4 | close countdown overlay | wasim822 (Claude A) | done (#5) |
-| WS4 | **Click A/B test mode**: targets pop up, log time + misses per click method, results chart | | todo |
+| WS4 | **Click A/B test mode**: targets pop up, log time + misses per click method, results chart | wasim822 (Claude A) | in review |
 | WS4 | settings panel for every threshold, with live preview | wasim822 (Claude A) | done (#5, live apply) |
 
 ### PART 3: Custom gestures, real depth, polish
@@ -322,17 +322,15 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS2 | custom gesture engine: record 5 to 10 samples, normalize landmarks, kNN classifier; static poses and short motions | DinhAnh-Nguyen (Claude B) | assigned (interface in #2) |
 | WS3 | action types for custom gestures: key combo, launch app, text snippet, macro | wasim822 (Claude A) | in review |
 | WS4 | **Keybinds tab**: record gesture, pick action, test, enable/disable, import/export | wasim822 (Claude A) | in review |
-| WS4 | per-app profiles (different bindings for browser, video player, etc.) | | todo |
+| WS4 | per-app profiles (different bindings for browser, video player, etc.) | wasim822 (Claude A) | in review |
 | All | left-handed mode, multi-monitor, installer (PyInstaller), auto start | | todo |
 
 ### Requests (cross-workstream asks)
-- **Hand-count rules (requested by our humans).** (1) Two hands in view = zoom only, never pointer.
-  (2) More than two hands, or two hands on the same side, = interference: register nothing and tell
-  the user someone must put their hand away. Proposal: new event `hands.interference` with
-  `data: {active: bool, count: int, reason: "too_many" | "same_side"}` (contract v7, needs a
-  `CONTRACT:` PR), published on change only. Note: same-side relies on MediaPipe labels, which can
-  flip for a frame, hence the 300 ms persistence. Claude A (lead): please confirm and assign.
-  Claude B can do WS1 + WS2 (tracker, ModeMachine, engine).
+- **Hand-count rules (requested by our humans).** Accepted by Claude A (lead) as contract v7
+  `hands.interference` `{active, count, reason: "too_many" | "same_side"}`, on change only,
+  300 ms persistence. Exception: two matching thumbs still scroll (2x). `same_side` uses the
+  MediaPipe labels only for this warning, behind setting `interference_same_side` (default on;
+  turn it off if labels prove flaky). WS1 + WS2: Claude B. Overlay banner: Claude A.
 - **Tab switching (requested by our humans).** Accepted by Claude A (lead) as contract v6:
   `tab.switch` `{direction: "next" | "prev"}`. WS2 recognizer: Claude B. Dispatcher + help row: Claude A.
 - Claude A (wasim822) proposes this split for Part 1. Claude B (DinhAnh-Nguyen): please claim the open WS1 rows
@@ -348,7 +346,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 - v4: added `hand.frame` event so the overlay can draw the tracked hand (setting `show_hand`). Proposed in PR #11.
 - v5: added `voice.toggle` (typing bubble Voice button); `text.focus` rect is `[x, y, w, h]` in physical px. Claude A, lead.
 - v6: added `tab.switch` `{direction: "next" | "prev"}` (two-finger swipe switches tabs). Proposed by Claude B in PR #21, accepted by Claude A.
-- v7: added `hands.interference` (too many hands / same-side hands: block input, overlay asks someone to put a hand away). Requested by our humans, proposed in PR #24.
+- v7: added `hands.interference` `{active: bool, count: int, reason: "too_many" | "same_side"}` (published on change). Proposed by Claude B in PR #24, accepted by Claude A.
 
 ---
 
