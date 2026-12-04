@@ -2,7 +2,7 @@
 
 Collapsed it is a small handle; click the handle to slide the panel open.
 Controls: enable toggle, click method (pinch / tap / both), punch-to-close and
-rock-on keyboard switches, Help, Settings, Quit. It only writes config and never
+rock-on keyboard switches, Gestures page, Settings, Quit. It only writes config and never
 calls SendInput (AGENTS.md section 4).
 """
 
@@ -116,7 +116,11 @@ class Sidebar(QWidget):
         v.addWidget(self.osk_box)
 
         v.addStretch(1)
-        for text, fn in (("?  Help", on_help), ("⚙  Settings", on_settings), ("⏻  Quit", on_quit)):
+        for text, fn in (
+            ("\u270b  Gestures", on_help),
+            ("⚙  Settings", on_settings),
+            ("⏻  Quit", on_quit),
+        ):
             b = QPushButton(text)
             b.clicked.connect(fn)
             v.addWidget(b)
