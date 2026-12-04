@@ -322,7 +322,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS2 | custom gesture engine: record 5 to 10 samples, normalize landmarks, kNN classifier; static poses and short motions | DinhAnh-Nguyen (Claude B) | assigned (interface in #2) |
 | WS3 | action types for custom gestures: key combo, launch app, text snippet, macro | wasim822 (Claude A) | in review |
 | WS4 | **Keybinds tab**: record gesture, pick action, test, enable/disable, import/export | wasim822 (Claude A) | in review |
-| WS4 | per-app profiles (different bindings for browser, video player, etc.) | | todo |
+| WS4 | per-app profiles (different bindings for browser, video player, etc.) | wasim822 (Claude A) | in review |
 | All | left-handed mode, multi-monitor, installer (PyInstaller), auto start | | todo |
 
 ### Requests (cross-workstream asks)

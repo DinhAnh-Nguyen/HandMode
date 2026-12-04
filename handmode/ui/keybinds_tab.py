@@ -31,6 +31,7 @@ from handmode.actions import custom_actions as ca
 from handmode.core.config import Config
 from handmode.core.contracts import GestureEvent
 from handmode.ui import theme
+from handmode.ui.app_profiles import AppProfileEditor, summary
 from handmode.ui.bridge import UiBridge
 from handmode.ui.keybinds import SAMPLES, Recorder, export_doc, hand_from_frame, merge_import
 from handmode.ui.keybinds import new_gesture as make_gesture
@@ -63,7 +64,7 @@ class KeybindsTab(QWidget):
         self.bridge = bridge
         self.cfg = cfg
         self.setWindowTitle("HandMode keybinds")
-        self.resize(560, 680)
+        self.resize(600, 820)
         self.setStyleSheet(STYLE)
         self.editing: dict | None = None
         self.recorder: Recorder | None = None
@@ -157,7 +158,11 @@ class KeybindsTab(QWidget):
         text = QVBoxLayout()
         name = QLabel(g["name"])
         name.setStyleSheet("font-weight: 600; font-size: 11pt;")
-        what = QLabel(f"{ca.describe(g['action'])}   ·   {len(g.get('samples', []))} samples")
+        extra = summary(g)
+        what = QLabel(
+            f"{ca.describe(g['action'])}   ·   {len(g.get('samples', []))} samples"
+            + ("\n" + extra if extra else "")
+        )
         what.setObjectName("Muted")
         text.addWidget(name)
         text.addWidget(what)
@@ -225,6 +230,8 @@ class KeybindsTab(QWidget):
             v.addWidget(w)
         v.addLayout(action)
         v.addWidget(self.error)
+        self.profile = AppProfileEditor()
+        v.addWidget(self.profile)
         v.addWidget(self.record_btn)
         v.addWidget(self.record_status)
         v.addLayout(buttons)
@@ -239,6 +246,7 @@ class KeybindsTab(QWidget):
         n = len(self.editing.get("samples", []))
         self.record_status.setText(f"{n} samples recorded" if n else "No pose recorded yet")
         self._on_kind()
+        self.profile.load(self.editing)
         self.editor.show()
         self.add_btn.setEnabled(False)
 
@@ -273,6 +281,7 @@ class KeybindsTab(QWidget):
             self.editing,
             name=self.name_edit.text().strip() or "My gesture",
             action=self.action_text(),
+            **self.profile.values(),
         )
         gestures = self.gestures()
         ids = [x["id"] for x in gestures]
