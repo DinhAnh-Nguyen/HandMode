@@ -91,10 +91,23 @@ class CameraReader:
         self._thread.join(timeout=3.0)
 
 
-class Tracker:
-    """Iterate over it to get one HandFrame per camera frame."""
+TWO_HAND_PROBE_EVERY = 6  # frames between checks for a second hand
+TWO_HAND_LINGER = 10  # frames without a 2nd hand before going back to the fast path
 
-    def __init__(self, camera_index: int = 0, width: int = 640, height: int = 480) -> None:
+
+class Tracker:
+    """Iterate over it to get one HandFrame per camera frame.
+
+    Speed: MediaPipe set to find 2 hands re-runs its (slow) palm detector on every
+    frame while only 1 hand is in view, which roughly halved the frame rate in live
+    use. So a 1-hand landmarker (detector only until it locks on, then cheap tracking)
+    runs on every frame, and a 2-hand landmarker only checks every few frames. Once it
+    sees two hands (zoom) it takes over until the second hand has been gone a while.
+    """
+
+    def __init__(
+        self, camera_index: int = 0, width: int = 640, height: int = 480, max_hands: int = 2
+    ) -> None:
         self._cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
         self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
         self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
@@ -102,15 +115,24 @@ class Tracker:
         self._cap.set(cv2.CAP_PROP_FPS, 30)
         if not self._cap.isOpened():
             raise RuntimeError(f"Cannot open camera {camera_index}")
-        options = HandLandmarkerOptions(
-            base_options=BaseOptions(model_asset_path=str(ensure_model())),
-            running_mode=RunningMode.VIDEO,
-            num_hands=2,
-            min_hand_detection_confidence=0.5,
-            min_hand_presence_confidence=0.5,
-            min_tracking_confidence=0.5,
-        )
-        self._landmarker = HandLandmarker.create_from_options(options)
+
+        def landmarker(num_hands: int) -> HandLandmarker:
+            return HandLandmarker.create_from_options(
+                HandLandmarkerOptions(
+                    base_options=BaseOptions(model_asset_path=str(ensure_model())),
+                    running_mode=RunningMode.VIDEO,
+                    num_hands=num_hands,
+                    min_hand_detection_confidence=0.5,
+                    min_hand_presence_confidence=0.5,
+                    min_tracking_confidence=0.5,
+                )
+            )
+
+        self._landmarker = landmarker(1)
+        self._two = landmarker(2) if max_hands >= 2 else None
+        self._two_active = False
+        self._two_misses = 0
+        self._n = 0
         self._t0 = time.monotonic()
         self._last_ms = -1
         self.last_image = None  # newest mirrored BGR frame, for tools/debug_view.py
@@ -128,7 +150,7 @@ class Tracker:
         image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
         ts_ms = max(int((t - self._t0) * 1000), self._last_ms + 1)
         self._last_ms = ts_ms
-        result = self._landmarker.detect_for_video(image, ts_ms)
+        result = self._detect(image, ts_ms)
 
         hands: list[Hand] = []
         for lms, handed in zip(result.hand_landmarks, result.handedness, strict=False):
@@ -142,6 +164,22 @@ class Tracker:
             )
         return HandFrame(t=t, hands=hands)
 
+    def _detect(self, image: mp.Image, ts_ms: int):  # noqa: ANN202 (MediaPipe result)
+        self._n += 1
+        two = self._two
+        if two is None or not (self._two_active or self._n % TWO_HAND_PROBE_EVERY == 0):
+            return self._landmarker.detect_for_video(image, ts_ms)
+        result = two.detect_for_video(image, ts_ms)
+        if len(result.hand_landmarks) >= 2:
+            self._two_active, self._two_misses = True, 0
+            return result
+        if self._two_active:
+            self._two_misses += 1
+            if self._two_misses < TWO_HAND_LINGER:
+                return result
+            self._two_active = False
+        return self._landmarker.detect_for_video(image, ts_ms)  # keep the fast one warm
+
     def __iter__(self) -> Iterator[HandFrame]:
         while True:
             frame = self.read()
@@ -152,3 +190,5 @@ class Tracker:
     def close(self) -> None:
         self._reader.stop()
         self._landmarker.close()
+        if self._two is not None:
+            self._two.close()

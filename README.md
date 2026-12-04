@@ -1,7 +1,7 @@
 # HandMode
 
 **Control your whole Windows PC with hand gestures and a normal webcam.** Point to move the
-mouse, pinch or tap to click, make a fist to scroll, use two hands to zoom. Everything runs
+mouse, pinch or tap to click, thumbs up or down to scroll, use two hands to zoom. Everything runs
 locally: no video is saved or sent anywhere.
 
 Built at a hackathon by two people and two Claude Code agents working in parallel through
@@ -15,7 +15,7 @@ GitHub pull requests (see [AGENTS.md](AGENTS.md) for the plan and the task split
 | Pinch thumb + index | Left click. Hold more than 0.3 s to drag |
 | Tap toward the screen | Left click like a touchscreen (choose Pinch / Tap / Both in the sidebar) |
 | Thumb + middle finger | Right click |
-| Fist, move up / down | Scroll |
+| Thumbs up / thumbs down (other fingers folded) | Scroll up / down. Keeps scrolling while held and speeds up |
 | Two open hands, apart / together | Zoom in / out |
 | Punch at the camera | Close tab (`Ctrl+W`), punch twice to close the window. Open your hand within 0.3 s to cancel. Off by default |
 | Rock on (index + pinky up) | Show / hide the touch keyboard |

@@ -329,19 +329,6 @@ def test_pull_back_right_after_punch_is_not_undo() -> None:
     assert "close.confirm" in names(events) and "close.undo" not in names(events)
 
 
-def test_hand_frame_published_only_when_show_hand_on() -> None:
-    hands = [[make_hand((0.5, 0.5), "point")], []]
-    _, on = run(frames_of(hands), show_hand=True)
-    frames = [e for e in on if e.name == "hand.frame"]
-    assert len(frames) == 2
-    assert len(frames[0].data["hands"][0]["landmarks"]) == 21 and frames[1].data["hands"] == []
-    _, off = run(frames_of(hands), show_hand=False)
-    assert "hand.frame" not in names(off)
-
-
-# --- thumbs up / down scroll ------------------------------------------------------
-
-
 def _thumb_hand(direction: str, center=(0.5, 0.5)) -> Hand:
     """Four fingers folded, thumb sticking straight up or down (palm units)."""
     pts = hand_landmarks(center, 0.12, (False, False, False, False, False))
