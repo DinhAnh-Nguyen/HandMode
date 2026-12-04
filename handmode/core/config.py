@@ -41,6 +41,7 @@ DEFAULTS: dict[str, Any] = {
     "camera_index": 0,
     "handedness": "right",
     "custom_gestures": [],
+    "click_test_results": [],  # click A/B test rounds (ui/click_test.py)
     # added by bootstrap (not in v1 schema, safe defaults)
     "drag_hold_ms": 300,
     "click_debounce_ms": 150,
@@ -55,6 +56,9 @@ DEFAULTS: dict[str, Any] = {
     "zoom_speed": 1.0,
     "zoom_dead_zone": 0.02,
     "rock_on_keyboard_enabled": True,
+    # hand-count rules (contract v7 hands.interference)
+    "interference_ms": 300,
+    "interference_same_side": True,
     # swipes (WS2 snap.py, tab_swipe.py): normalized units per second
     "snap_velocity": 2.5,
     "tab_swipe_velocity": 2.5,
