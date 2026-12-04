@@ -18,7 +18,7 @@ from handmode.core.bus import EventBus
 from handmode.core.config import Config
 from handmode.core.contracts import GestureEvent
 from handmode.ui.bridge import UiBridge
-from handmode.ui.help import HelpWindow
+from handmode.ui.gestures_page import GesturesPage
 from handmode.ui.overlay import Overlay
 from handmode.ui.settings_panel import SettingsPanel
 from handmode.ui.sidebar import Sidebar
@@ -29,14 +29,14 @@ class Ui:
     bridge: UiBridge
     overlay: Overlay
     sidebar: Sidebar
-    help: HelpWindow
+    help: GesturesPage
     settings: SettingsPanel
 
 
 def build_ui(bus: EventBus, cfg: Config, app: QApplication) -> Ui:
     app.setQuitOnLastWindowClosed(False)
     bridge = UiBridge(bus, cfg)
-    help_win = HelpWindow()
+    help_win = GesturesPage()
     settings = SettingsPanel(cfg)
 
     def show(w) -> None:

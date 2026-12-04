@@ -12,7 +12,7 @@ from handmode.core.config import Config  # noqa: E402
 from handmode.core.contracts import GestureEvent  # noqa: E402
 from handmode.ui.app import build_ui  # noqa: E402
 from handmode.ui.gestures_data import GESTURES  # noqa: E402
-from handmode.ui.help import gesture_html  # noqa: E402
+from handmode.ui.gestures_page import GesturesPage, pose_points  # noqa: E402
 from handmode.ui.settings_panel import editable_keys  # noqa: E402
 
 
@@ -66,7 +66,17 @@ def test_settings_panel_edits_live(ui):
     assert cfg.get("pinch_down") == pytest.approx(0.2)
 
 
-def test_help_lists_every_gesture():
-    assert len(GESTURES) >= 10
-    assert all(g.name in gesture_html(g) for g in GESTURES)
+def test_gestures_page_has_a_card_per_gesture(app):
+    page = GesturesPage()
+    assert len(page.cards) == len(GESTURES) >= 10
+    assert [c.info.name for c in page.cards if c.info.available][0] == "On / off"
+    page.resize(900, 760)
+    assert not page.grab().isNull()  # every hand icon paints
+    page.close()
+
+
+def test_every_pose_has_21_points():
+    for g in GESTURES:
+        if g.pose != "keys":
+            assert len(pose_points(g.pose)) == 21
     assert "pinch_down" in editable_keys()
