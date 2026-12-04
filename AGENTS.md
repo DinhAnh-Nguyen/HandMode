@@ -323,7 +323,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 | WS3 | action types for custom gestures: key combo, launch app, text snippet, macro | wasim822 (Claude A) | in review |
 | WS4 | **Keybinds tab**: record gesture, pick action, test, enable/disable, import/export | wasim822 (Claude A) | in review |
 | WS4 | per-app profiles (different bindings for browser, video player, etc.) | wasim822 (Claude A) | in review |
-| All | left-handed mode, multi-monitor, installer (PyInstaller), auto start | | todo |
+| All | left-handed mode + auto start (sidebar switches) done (Claude A, #32); multi-monitor, installer (PyInstaller) | | todo |
 
 ### Requests (cross-workstream asks)
 - **Hand-count rules (requested by our humans).** Accepted by Claude A (lead) as contract v7
