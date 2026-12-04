@@ -106,7 +106,7 @@ class Tracker:
     """
 
     def __init__(
-        self, camera_index: int = 0, width: int = 640, height: int = 480, max_hands: int = 2
+        self, camera_index: int = 0, width: int = 640, height: int = 480, max_hands: int = 3
     ) -> None:
         self._cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
         self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
@@ -129,7 +129,8 @@ class Tracker:
             )
 
         self._landmarker = landmarker(1)
-        self._two = landmarker(2) if max_hands >= 2 else None
+        # the multi-hand path looks for up to 3 so a third hand (interference) is seen
+        self._two = landmarker(max_hands) if max_hands >= 2 else None
         self._two_active = False
         self._two_misses = 0
         self._n = 0

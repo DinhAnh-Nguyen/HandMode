@@ -400,21 +400,21 @@ def _left(hand: Hand, dx: float = -0.3) -> Hand:
     return Hand([(x + dx, y, z) for x, y, z in hand.landmarks], "Left", hand.score)
 
 
-def test_thumbs_scroll_with_the_other_hand_while_main_hand_points() -> None:
+def test_two_hands_never_point_or_scroll() -> None:
+    # Human rule (#24): two hands in view = zoom only. This replaces the earlier
+    # "thumbs scroll with the other hand" behavior from #20.
     hands = [[make_hand((0.7, 0.5), "point"), _left(_thumb_hand("down"))] for _ in range(20)]
     engine, events = run(frames_of(hands))
-    sc = _scrolls(events)
-    assert engine.modes.mode is Mode.SCROLL
-    assert sc and all(e.data["dy"] < 0 for e in sc)
+    assert engine.modes.mode is Mode.IDLE
+    assert not _scrolls(events) and "cursor.move" not in names(events)[2:]
 
 
-def test_two_thumbs_up_scroll_twice_as_fast() -> None:
-    one = sum(e.data["dy"] for e in _scrolls(run(frames_of(
-        [[_thumb_hand("up", (0.7, 0.5))] for _ in range(45)]))[1]))  # fmt: skip
-    two = sum(e.data["dy"] for e in _scrolls(run(frames_of(
-        [[_thumb_hand("up", (0.7, 0.5)), _left(_thumb_hand("up", (0.7, 0.5)))]
-         for _ in range(45)]))[1]))  # fmt: skip
-    assert two > one * 1.6
+def test_two_thumbs_up_do_not_scroll() -> None:
+    hands = [
+        [_thumb_hand("up", (0.7, 0.5)), _left(_thumb_hand("up", (0.7, 0.5)))] for _ in range(45)
+    ]
+    _, events = run(frames_of(hands))
+    assert not _scrolls(events)
 
 
 def test_thumbs_up_and_down_together_do_not_scroll() -> None:
@@ -472,3 +472,52 @@ def test_pinch_release_in_two_finger_pose_never_sticks_the_button() -> None:
     _, events = run(frames_of(hands))
     n = names(events)
     assert n.count("click.down") == 1 and n.count("click.up") == 1
+
+
+def _interf(events: list[GestureEvent]) -> list[dict]:
+    return [e.data for e in events if e.name == "hands.interference"]
+
+
+def test_second_hand_mid_pinch_releases_click_and_stops_pointer() -> None:
+    hands = [[make_hand((0.7, 0.5), "point")] for _ in range(5)]
+    hands += [[make_hand((0.7, 0.5), "point", pinch=1.0)] for _ in range(3)]
+    second = make_hand((0.2, 0.5), "point", handedness="Left")
+    hands += [[make_hand((0.7 + i * 0.01, 0.5), "point", pinch=1.0), second] for i in range(15)]
+    _, events = run(frames_of(hands))
+    n = names(events)
+    assert n.count("click.down") == 1 and n.count("click.up") == 1
+    last_up = n.index("click.up")
+    assert "cursor.move" not in n[last_up:]
+
+
+def test_three_hands_block_everything_and_warn() -> None:
+    a = make_hand((0.8, 0.5), "point")
+    b = make_hand((0.5, 0.5), "point", handedness="Left")
+    c = make_hand((0.2, 0.5), "open")
+    hands = [[a] for _ in range(3)] + [[a, b, c] for _ in range(20)] + [[a] for _ in range(5)]
+    engine, events = run(frames_of(hands))
+    warn = _interf(events)
+    assert warn[0] == {"active": True, "count": 3, "reason": "too_many"}
+    assert warn[1]["active"] is False  # cleared when the extra hands leave
+    start = names(events).index("hands.interference")
+    end = len(events) - 1 - names(events)[::-1].index("hands.interference")
+    assert "cursor.move" not in names(events)[start:end]
+
+
+def test_two_same_side_hands_warn_after_300_ms() -> None:
+    a = make_hand((0.8, 0.5), "point")
+    b = make_hand((0.3, 0.5), "point")  # also "Right": two people
+    hands = [[a, b] for _ in range(15)]
+    _, events = run(frames_of(hands))
+    warn = _interf(events)
+    assert warn and warn[0]["reason"] == "same_side"
+    assert events[names(events).index("hands.interference")].t >= 0.3
+
+
+def test_one_mislabeled_frame_is_not_interference() -> None:
+    a = make_hand((0.8, 0.5), "point")
+    left = make_hand((0.3, 0.5), "open", handedness="Left")
+    wrong = make_hand((0.3, 0.5), "open")  # same hand, label flipped for one frame
+    hands = [[a, left] for _ in range(5)] + [[a, wrong]] + [[a, left] for _ in range(5)]
+    _, events = run(frames_of(hands))
+    assert not _interf(events)
