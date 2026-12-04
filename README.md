@@ -1,1 +1,100 @@
-# byte-sized-hack
+# HandMode
+
+**Control your whole Windows PC with hand gestures and a normal webcam.** Point to move the
+mouse, pinch or tap to click, make a fist to scroll, use two hands to zoom. Everything runs
+locally: no video is saved or sent anywhere.
+
+Built at a hackathon by two people and two Claude Code agents working in parallel through
+GitHub pull requests (see [AGENTS.md](AGENTS.md) for the plan and the task split).
+
+## Gestures
+
+| Gesture | What it does |
+|---|---|
+| Index finger up, move it | Moves the cursor (the middle 70% of the camera view covers the screen) |
+| Pinch thumb + index | Left click. Hold more than 0.3 s to drag |
+| Tap toward the screen | Left click like a touchscreen (choose Pinch / Tap / Both in the sidebar) |
+| Thumb + middle finger | Right click |
+| Fist, move up / down | Scroll |
+| Two open hands, apart / together | Zoom in / out |
+| Punch at the camera | Close tab (`Ctrl+W`), punch twice to close the window. Open your hand within 0.3 s to cancel. Off by default |
+| Rock on (index + pinky up) | Show / hide the touch keyboard |
+| **`Ctrl+Alt+G`** | **Panic key: turns gesture mode off, always** |
+
+The sidebar's **Gestures** button opens a page with a drawing of every gesture.
+
+While you point, buttons and links under the cursor **glow**, and the cursor is gently
+**pulled to their center** (magnetic snap), so small targets are easy to hit.
+
+## Install
+
+Needs Windows 10/11, Python 3.11+ and a webcam.
+
+```
+git clone https://github.com/DinhAnh-Nguyen/byte-sized-hack.git
+cd byte-sized-hack
+pip install -e .[dev]
+```
+
+The first run downloads the MediaPipe hand model (about 8 MB) to `~/.cache/handmode/`.
+
+## Run
+
+```
+python -m handmode                         # webcam + real mouse/keyboard + sidebar/overlay
+python -m handmode --fake-input --print    # dry run: prints actions, nothing moves
+python -m handmode --replay tests/fixtures/pinch_basic.jsonl --fake-input --print --no-ui
+python -m handmode.ui.app --demo           # UI only, with fake events (no camera)
+```
+
+Do a dry run with `--fake-input --print` first. Tips: good light, webcam at face height, hand
+40 to 70 cm from the camera.
+
+**Demo walkthrough and tuning table:** [docs/demo.md](docs/demo.md).
+
+## The sidebar
+
+Docked to the right edge of the screen (click the handle to open it):
+
+- **Gestures ON / OFF**
+- **Click method:** Pinch, Tap or Both
+- **Punch to close tab** and **Rock on = keyboard** switches
+- **Gestures** (visual cheat sheet), **Settings** (every threshold, applied live, saved to
+  `%APPDATA%/HandMode/settings.json`), **Quit**
+
+A click-through overlay shows the current mode, a ring at the cursor, click ripples, the
+hover glow and the "Closing tab..." countdown.
+
+## How it works
+
+```
+Webcam -> MediaPipe tracker -> features (One Euro smoothing, pinch, fingers, palm scale)
+       -> gesture recognizers -> event bus -> dispatcher -> Windows SendInput
+                                     |
+                                     +-> sidebar + overlay (PySide6)
+                                     +-> UI Automation hover (glow + magnetic snap)
+```
+
+| Folder | What |
+|---|---|
+| `handmode/core/` | shared contracts, event bus, settings, mode machine, panic hotkey |
+| `handmode/vision/` | camera + MediaPipe tracker, One Euro filter, hand features, replay tracker |
+| `handmode/gestures/` | one recognizer per gesture (pointer/click, scroll, zoom, punch, rock on) |
+| `handmode/actions/` | SendInput backend, key combo parser, event dispatcher, touch keyboard |
+| `handmode/uia/` | UI Automation hover detection |
+| `handmode/ui/` | sidebar, overlay, gestures page, settings panel |
+| `tests/` | pytest suite with recorded hand-landmark fixtures (no camera needed) |
+
+## Develop
+
+```
+ruff check . && ruff format . && pytest -q
+```
+
+Every gesture threshold lives in `handmode/core/config.py` and is editable in Settings.
+
+## Known limits
+
+- Windows running as administrator ignore input from a non-admin HandMode (Windows UIPI). Run
+  HandMode as admin if you need to control them.
+- Primary monitor only for now.
