@@ -41,4 +41,4 @@ def test_release_workflow_ships_it():
 
 
 def test_no_em_dashes():
-    assert "—" not in README
+    assert "\u2014" not in README
