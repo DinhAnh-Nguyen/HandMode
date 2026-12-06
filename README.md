@@ -31,8 +31,8 @@ While you point, buttons and links under the cursor **glow**, and the cursor is 
 Needs Windows 10/11, Python 3.11+ and a webcam.
 
 ```
-git clone https://github.com/DinhAnh-Nguyen/byte-sized-hack.git
-cd byte-sized-hack
+git clone https://github.com/DinhAnh-Nguyen/HandMode.git
+cd HandMode
 pip install -e .[dev]
 ```
 
