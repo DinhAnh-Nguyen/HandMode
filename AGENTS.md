@@ -198,6 +198,7 @@ class DepthProvider(Protocol):
 | `tab.switch` | `{direction: "next"\|"prev"}` | tab_swipe (two-finger swipe): dispatcher sends `ctrl+tab` / `ctrl+shift+tab` |
 | `hands.interference` | `{active: bool, count: int, reason: "too_many"\|"same_side"}` on change only | gestures engine: overlay shows "Too many hands" while active |
 | `update.available` | `{version: "v0.2.0", url}` at most once per launch | core/update (packaged app only, setting `check_for_updates`): sidebar shows a download link |
+| `camera.status` | `{connected: bool}` on change only (never for `--replay`) | `__main__` camera supervisor: on `connected: false` any held mouse button is released and the overlay shows "Camera disconnected: reconnecting"; it retries every `camera_retry_ms` |
 
 ---
 
@@ -361,6 +362,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 - v6: added `tab.switch` `{direction: "next" | "prev"}` (two-finger swipe switches tabs). Proposed by Claude B in PR #21, accepted by Claude A.
 - v7: added `hands.interference` `{active: bool, count: int, reason: "too_many" | "same_side"}` (published on change). Proposed by Claude B in PR #24, accepted by Claude A.
 - v8: added `update.available` `{version, url}` (startup check against the latest GitHub Release; never downloads). Requested by DinhAnh-Nguyen.
+- v9: added `camera.status` `{connected: bool}` (webcam unplugged, taken by another app or stalled mid-session; HandMode reconnects on its own). Requested by DinhAnh-Nguyen.
 
 ---
 
