@@ -81,3 +81,16 @@ def test_stop_during_frames_exits_without_reporting_loss():
     h = Harness([[frame(1), frame(2), frame(3)]], stop_after_frames=1)
     assert h.run() == []
     assert h.frames == [1]
+
+
+def test_failures_are_logged_once_with_traceback(caplog):
+    h = Harness(
+        [[frame(1)], RuntimeError("tracker broke"), RuntimeError("tracker broke"), [frame(2)]],
+        stop_after_frames=2,
+    )
+    with caplog.at_level("WARNING"):
+        h.run()
+    tracebacks = [r for r in caplog.records if r.exc_info]
+    assert len(tracebacks) == 1  # not one per 2 s retry
+    assert "tracker broke" in caplog.text
+    assert "camera lost" in caplog.text and "camera reconnected" in caplog.text

@@ -237,3 +237,13 @@ def test_overlay_camera_lost_banner(ui):
     ov.grab()  # paints without errors
     built.bridge.inject(GestureEvent("camera.status", 0.1, {"connected": True}))
     assert not ov.camera_lost
+
+
+def test_preflight_dialog_offers_log_for_tracking_failure(app):
+    from handmode.core.preflight import Problem
+    from handmode.ui.preflight_dialog import build_box
+
+    box, retry = build_box(Problem("Hand tracking couldn't start", "x", False, show_log=True))
+    assert retry is None
+    assert any(b.text() == "Open log" for b in box.buttons())
+    assert "handmode.log" in box.detailedText()

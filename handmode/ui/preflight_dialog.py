@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QMessageBox, QPushButton
 
+from handmode.core.logs import log_path
 from handmode.core.preflight import Problem
+
+
+def open_log() -> None:
+    QDesktopServices.openUrl(QUrl.fromLocalFile(str(log_path())))
 
 
 def build_box(problem: Problem) -> tuple[QMessageBox, QMessageBox.StandardButton | None]:
@@ -24,6 +31,11 @@ def build_box(problem: Problem) -> tuple[QMessageBox, QMessageBox.StandardButton
     else:
         box.setStandardButtons(QMessageBox.StandardButton.Close)
         box.button(QMessageBox.StandardButton.Close).setText("Quit")
+    if problem.show_log:
+        box.setDetailedText(f"Log file: {log_path()}")
+        log_btn = QPushButton("Open log")
+        box.addButton(log_btn, QMessageBox.ButtonRole.ActionRole)
+        log_btn.clicked.connect(open_log)  # opens the log; the app then quits
     return box, retry
 
 

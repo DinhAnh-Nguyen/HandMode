@@ -40,6 +40,34 @@ def ensure_model(path: Path = MODEL_PATH) -> Path:
     return path
 
 
+class CameraUnavailable(RuntimeError):
+    """The webcam could not be opened (missing, busy, or blocked by privacy settings)."""
+
+
+def create_landmarker(num_hands: int) -> HandLandmarker:
+    """MediaPipe hand landmarker in video mode. Raises if MediaPipe or the model is broken."""
+    return HandLandmarker.create_from_options(
+        HandLandmarkerOptions(
+            base_options=BaseOptions(model_asset_path=str(ensure_model())),
+            running_mode=RunningMode.VIDEO,
+            num_hands=num_hands,
+            min_hand_detection_confidence=0.5,
+            min_hand_presence_confidence=0.5,
+            min_tracking_confidence=0.5,
+        )
+    )
+
+
+def self_test() -> None:
+    """Load MediaPipe and run one detection on a blank image. Raises on any failure."""
+    lm = create_landmarker(1)
+    try:
+        blank = np.zeros((480, 640, 3), np.uint8)
+        lm.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=blank), 0)
+    finally:
+        lm.close()
+
+
 class CameraReader:
     """Reads the camera on its own thread and keeps only the newest frame.
 
@@ -130,23 +158,12 @@ class Tracker:
         self._cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         self._cap.set(cv2.CAP_PROP_FPS, 30)
         if not self._cap.isOpened():
-            raise RuntimeError(f"Cannot open camera {camera_index}")
+            self._cap.release()
+            raise CameraUnavailable(f"Cannot open camera {camera_index}")
 
-        def landmarker(num_hands: int) -> HandLandmarker:
-            return HandLandmarker.create_from_options(
-                HandLandmarkerOptions(
-                    base_options=BaseOptions(model_asset_path=str(ensure_model())),
-                    running_mode=RunningMode.VIDEO,
-                    num_hands=num_hands,
-                    min_hand_detection_confidence=0.5,
-                    min_hand_presence_confidence=0.5,
-                    min_tracking_confidence=0.5,
-                )
-            )
-
-        self._landmarker = landmarker(1)
+        self._landmarker = create_landmarker(1)
         # the multi-hand path looks for up to 3 so a third hand (interference) is seen
-        self._two = landmarker(max_hands) if max_hands >= 2 else None
+        self._two = create_landmarker(max_hands) if max_hands >= 2 else None
         self._two_active = False
         self._two_misses = 0
         self._n = 0

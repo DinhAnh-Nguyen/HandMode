@@ -50,12 +50,16 @@ def test_camera_driver_exception_becomes_problem():
 def test_run_checks_windows_problem_skips_camera():
     calls = []
     bad = Problem("old", "old", retryable=False)
-    out = run_checks(0, opener=lambda i: calls.append(i) or True, windows=lambda: bad)
+    out = run_checks(
+        0, opener=lambda i: calls.append(i) or True, windows=lambda: bad, tracking=lambda: None
+    )
     assert out == [bad] and calls == []
 
 
 def test_run_checks_can_skip_camera_for_replay():
-    out = run_checks(0, check_cam=False, opener=lambda i: False, windows=lambda: None)
+    out = run_checks(
+        0, check_cam=False, opener=lambda i: False, windows=lambda: None, tracking=lambda: None
+    )
     assert out == []
 
 
@@ -64,14 +68,18 @@ def test_resolve_retries_until_camera_works():
     asked = []
 
     def check():
-        return run_checks(0, opener=lambda i: next(results), windows=lambda: None)
+        return run_checks(
+            0, opener=lambda i: next(results), windows=lambda: None, tracking=lambda: None
+        )
 
     assert resolve(check, lambda p: asked.append(p) or True) is True
     assert len(asked) == 2
 
 
 def test_resolve_quit_stops():
-    check = lambda: run_checks(0, opener=lambda i: False, windows=lambda: None)  # noqa: E731
+    def check():
+        return run_checks(0, opener=lambda i: False, windows=lambda: None, tracking=lambda: None)
+
     assert resolve(check, lambda p: False) is False
 
 
@@ -80,3 +88,40 @@ def test_resolve_non_retryable_shows_once_then_stops():
     asked = []
     assert resolve(lambda: [bad], lambda p: asked.append(p) or True) is False
     assert asked == [bad]
+
+
+def test_tracking_ok():
+    from handmode.core.preflight import check_tracking
+
+    assert check_tracking(lambda: None) is None
+
+
+def test_broken_tracking_is_reported_and_logged(caplog):
+    from handmode.core.preflight import check_tracking
+
+    def broken():
+        raise ImportError("DLL load failed while importing _framework_bindings")
+
+    with caplog.at_level("ERROR"):
+        p = check_tracking(broken)
+    assert p is not None and not p.retryable and p.show_log
+    assert "DLL load failed" in caplog.text  # the real error reaches the log
+
+
+def test_run_checks_reports_tracking_after_camera_passes():
+    from handmode.core.preflight import Problem
+
+    bad = Problem("Hand tracking couldn't start", "x", retryable=False, show_log=True)
+    out = run_checks(0, opener=lambda i: True, windows=lambda: None, tracking=lambda: bad)
+    assert out == [bad]
+
+
+def test_camera_problem_is_reported_before_tracking():
+    calls = []
+    out = run_checks(
+        0,
+        opener=lambda i: False,
+        windows=lambda: None,
+        tracking=lambda: calls.append(1),
+    )
+    assert out and out[0].retryable and calls == []

@@ -21,6 +21,7 @@ from handmode.core.config import config
 from handmode.core.contracts import GestureEvent, HandFrame
 from handmode.core.frozen import ensure_std_streams, is_frozen
 from handmode.core.hotkey import start_panic_hotkey
+from handmode.core.logs import setup as setup_logging
 from handmode.core.preflight import Problem, resolve, run_checks
 from handmode.core.update import start_update_check
 from handmode.gestures.engine import GestureEngine
@@ -101,14 +102,50 @@ def run_engine(
     )
 
 
+def self_test() -> int:
+    """Exercise what a packaged build can get wrong: MediaPipe + model, OpenCV, Qt."""
+    import logging
+    import os
+
+    log = logging.getLogger("handmode.selftest")
+    try:
+        import cv2  # noqa: F401
+
+        from handmode.vision.tracker import self_test as tracking_self_test
+
+        tracking_self_test()
+        log.info("hand tracking OK")
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+
+        from handmode.ui.app import build_ui
+
+        app = QApplication.instance() or QApplication(sys.argv)
+        build_ui(bus, config, app)
+        log.info("UI OK")
+    except Exception:  # noqa: BLE001 - report and fail the smoke test
+        log.exception("self-test FAILED")
+        return 1
+    log.info("self-test passed")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="handmode")
     p.add_argument("--replay", help="replay a recorded .jsonl instead of the webcam")
     p.add_argument("--fake-input", action="store_true", help="log actions, do not move the mouse")
     p.add_argument("--print", action="store_true", help="print every gesture event")
     p.add_argument("--no-ui", action="store_true", help="no sidebar/overlay (console only)")
+    p.add_argument(
+        "--self-test",
+        action="store_true",
+        help="load hand tracking and the UI toolkit, then exit 0 (CI smoke test of the build)",
+    )
     ensure_std_streams()  # before argparse, which may print
     args = p.parse_args(argv)
+    setup_logging()
+    if args.self_test:
+        return self_test()
 
     set_dpi_aware()
     config.load()
