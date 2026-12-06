@@ -18,6 +18,7 @@ from handmode.actions.dispatcher import Dispatcher, default_backend, default_scr
 from handmode.core.bus import bus
 from handmode.core.config import config
 from handmode.core.contracts import GestureEvent, HandFrame
+from handmode.core.frozen import ensure_std_streams
 from handmode.core.hotkey import start_panic_hotkey
 from handmode.gestures.engine import GestureEngine
 from handmode.uia.focus import start_focus
@@ -79,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fake-input", action="store_true", help="log actions, do not move the mouse")
     p.add_argument("--print", action="store_true", help="print every gesture event")
     p.add_argument("--no-ui", action="store_true", help="no sidebar/overlay (console only)")
+    ensure_std_streams()  # before argparse, which may print
     args = p.parse_args(argv)
 
     set_dpi_aware()

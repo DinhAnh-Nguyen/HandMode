@@ -26,7 +26,15 @@ The sidebar's **Gestures** button opens a page with a drawing of every gesture.
 While you point, buttons and links under the cursor **glow**, and the cursor is gently
 **pulled to their center** (magnetic snap), so small targets are easy to hit.
 
-## Install
+## Download (no Python needed)
+
+1. Go to the [latest release](https://github.com/DinhAnh-Nguyen/HandMode/releases/latest) and download `HandMode-<version>-windows-x64.zip`.
+2. Unzip it anywhere and double-click `HandMode.exe`. You need Windows 10/11 and a webcam.
+3. The app isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
+
+Panic key: **Ctrl+Alt+G** turns gesture control off at any time.
+
+## Install from source (for development)
 
 Needs Windows 10/11, Python 3.11+ and a webcam.
 

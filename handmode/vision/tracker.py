@@ -19,6 +19,7 @@ from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python.vision import HandLandmarker, HandLandmarkerOptions, RunningMode
 
 from handmode.core.contracts import Hand, HandFrame
+from handmode.core.frozen import bundled_model
 
 MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
@@ -28,6 +29,9 @@ MODEL_PATH = Path.home() / ".cache" / "handmode" / "hand_landmarker.task"
 
 
 def ensure_model(path: Path = MODEL_PATH) -> Path:
+    bundled = bundled_model()  # the packaged app ships the model: works offline
+    if bundled is not None:
+        return bundled
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".part")
