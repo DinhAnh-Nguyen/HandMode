@@ -196,3 +196,13 @@ def test_overlay_shows_and_clears_interference_banner(ui):
     ov.grab()  # paints without errors
     built.bridge.inject(GestureEvent("hands.interference", 0.1, {"active": False, "count": 1}))
     assert ov.interference is None
+
+
+def test_overlay_camera_lost_banner(ui):
+    _, _, built = ui
+    ov = built.overlay
+    built.bridge.inject(GestureEvent("camera.status", 0.0, {"connected": False}))
+    assert ov.camera_lost and not ov._content_rect(0.0).isEmpty()
+    ov.grab()  # paints without errors
+    built.bridge.inject(GestureEvent("camera.status", 0.1, {"connected": True}))
+    assert not ov.camera_lost

@@ -12,10 +12,11 @@ import ctypes
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from handmode.actions.dispatcher import Dispatcher, default_backend, default_screen
 from handmode.core.bus import bus
+from handmode.core.camera_watch import supervise
 from handmode.core.config import config
 from handmode.core.contracts import GestureEvent, HandFrame
 from handmode.core.frozen import ensure_std_streams
@@ -41,7 +42,10 @@ def frames(args: argparse.Namespace) -> Iterator[HandFrame]:
         return
     from handmode.vision.tracker import Tracker
 
-    tracker = Tracker(camera_index=int(config.get("camera_index", 0)))
+    tracker = Tracker(
+        camera_index=int(config.get("camera_index", 0)),
+        stall_s=float(config.get("camera_stall_ms", 3000)) / 1000,
+    )
     try:
         yield from tracker
     finally:
@@ -57,13 +61,19 @@ def hand_frame_event(frame: HandFrame) -> GestureEvent:
     return GestureEvent("hand.frame", frame.t, {"hands": hands})
 
 
-def run_engine(args: argparse.Namespace, stop: threading.Event) -> None:
-    """Camera -> gestures -> bus. Runs on a worker thread when the UI is up."""
+def run_engine(
+    args: argparse.Namespace, stop: threading.Event, on_lost: Callable[[], None] = lambda: None
+) -> None:
+    """Camera -> gestures -> bus. Runs on a worker thread when the UI is up.
+
+    A live camera is supervised: if it drops out, ``on_lost`` runs (release held
+    buttons), ``camera.status`` tells the UI, and it reconnects on its own.
+    """
     engine = GestureEngine(config, bus.publish)
     last, count = time.monotonic(), 0
-    for frame in frames(args):
-        if stop.is_set():
-            break
+
+    def on_frame(frame: HandFrame) -> None:
+        nonlocal last, count
         # always published: the ghost hand checks show_hand itself, and the Keybinds
         # tab records poses from it even when the ghost hand is off
         bus.publish(hand_frame_event(frame))
@@ -72,6 +82,21 @@ def run_engine(args: argparse.Namespace, stop: threading.Event) -> None:
         if args.print and time.monotonic() - last > 5:
             print(f"  ~{count / (time.monotonic() - last):.0f} fps")
             last, count = time.monotonic(), 0
+
+    if args.replay:  # a recording just ends: nothing to reconnect
+        for frame in frames(args):
+            if stop.is_set():
+                break
+            on_frame(frame)
+        return
+    supervise(
+        lambda: frames(args),
+        on_frame,
+        bus.publish,
+        on_lost,
+        stop,
+        retry_s=lambda: float(config.get("camera_retry_ms", 2000)) / 1000,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -112,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     stop = threading.Event()
     try:
         if args.no_ui:
-            run_engine(args, stop)
+            run_engine(args, stop, dispatcher.release_all)
         else:
             from PySide6.QtWidgets import QApplication
 
@@ -120,7 +145,9 @@ def main(argv: list[str] | None = None) -> int:
 
             app = QApplication.instance() or QApplication(sys.argv)
             ui = build_ui(bus, config, app)  # noqa: F841 - keep windows alive
-            worker = threading.Thread(target=run_engine, args=(args, stop), daemon=True)
+            worker = threading.Thread(
+                target=run_engine, args=(args, stop, dispatcher.release_all), daemon=True
+            )
             worker.start()
             app.exec()
     except KeyboardInterrupt:
