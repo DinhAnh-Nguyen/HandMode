@@ -18,8 +18,9 @@ from handmode.actions.dispatcher import Dispatcher, default_backend, default_scr
 from handmode.core.bus import bus
 from handmode.core.config import config
 from handmode.core.contracts import GestureEvent, HandFrame
-from handmode.core.frozen import ensure_std_streams
+from handmode.core.frozen import ensure_std_streams, is_frozen
 from handmode.core.hotkey import start_panic_hotkey
+from handmode.core.update import start_update_check
 from handmode.gestures.engine import GestureEngine
 from handmode.uia.focus import start_focus
 from handmode.uia.hover import start_hover
@@ -120,6 +121,8 @@ def main(argv: list[str] | None = None) -> int:
 
             app = QApplication.instance() or QApplication(sys.argv)
             ui = build_ui(bus, config, app)  # noqa: F841 - keep windows alive
+            if is_frozen() and config.get("check_for_updates", True):
+                start_update_check(bus.publish)  # after the UI subscribes; silent on failure
             worker = threading.Thread(target=run_engine, args=(args, stop), daemon=True)
             worker.start()
             app.exec()
