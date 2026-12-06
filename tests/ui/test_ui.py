@@ -227,3 +227,13 @@ def test_update_banner_hidden_until_update_event(ui, app):
 
 def test_check_for_updates_is_an_editable_setting():
     assert "check_for_updates" in editable_keys()
+
+
+def test_overlay_camera_lost_banner(ui):
+    _, _, built = ui
+    ov = built.overlay
+    built.bridge.inject(GestureEvent("camera.status", 0.0, {"connected": False}))
+    assert ov.camera_lost and not ov._content_rect(0.0).isEmpty()
+    ov.grab()  # paints without errors
+    built.bridge.inject(GestureEvent("camera.status", 0.1, {"connected": True}))
+    assert not ov.camera_lost

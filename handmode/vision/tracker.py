@@ -77,13 +77,19 @@ class CameraReader:
                     self._frame, self._t, self._seq = frame, t, self._seq + 1
                 self._cond.notify_all()
 
-    def latest(self, after_seq: int) -> tuple[int, float, np.ndarray] | None:
-        """Block until a frame newer than ``after_seq`` exists. None only when the camera ended.
+    def latest(
+        self, after_seq: int, stall_s: float | None = None
+    ) -> tuple[int, float, np.ndarray] | None:
+        """Block until a frame newer than ``after_seq`` exists. None when the camera ended.
 
-        A slow camera start (MJPG over DSHOW can take seconds) just waits.
+        A slow camera start (MJPG over DSHOW can take seconds) just waits. Once frames
+        have arrived, ``stall_s`` seconds with no new one also counts as ended (a
+        driver that hangs instead of failing).
         """
         with self._cond:
             while self._seq <= after_seq and self._running:
+                if stall_s is not None and self._seq > 0 and time.monotonic() - self._t > stall_s:
+                    return None
                 self._cond.wait(0.5)
             if self._seq <= after_seq or self._frame is None:
                 return None
@@ -110,8 +116,14 @@ class Tracker:
     """
 
     def __init__(
-        self, camera_index: int = 0, width: int = 640, height: int = 480, max_hands: int = 3
+        self,
+        camera_index: int = 0,
+        width: int = 640,
+        height: int = 480,
+        max_hands: int = 3,
+        stall_s: float | None = None,
     ) -> None:
+        self._stall_s = stall_s
         self._cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
         self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
         self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
@@ -145,7 +157,7 @@ class Tracker:
         self._reader = CameraReader(self._cap)
 
     def read(self) -> HandFrame | None:
-        got = self._reader.latest(self._seq)
+        got = self._reader.latest(self._seq, self._stall_s)
         if got is None:
             return None
         self._seq, t, frame = got

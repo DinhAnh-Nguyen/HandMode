@@ -63,6 +63,7 @@ class Overlay(QWidget):
         self.closing_started = 0.0
         self.hover_rect: QRectF | None = None
         self.interference: dict | None = None  # contract v7 hands.interference
+        self.camera_lost = False  # contract v9 camera.status
 
         bridge.event.connect(self.on_event)
         self._timer = QTimer(self)
@@ -104,6 +105,8 @@ class Overlay(QWidget):
                 self.closing_started = now
             else:
                 self.closing = None
+        elif name == "camera.status":
+            self.camera_lost = not e.data.get("connected", True)
         elif name == "hands.interference":
             self.interference = dict(e.data) if e.data.get("active") else None
         elif name == "hand.frame":
@@ -158,6 +161,8 @@ class Overlay(QWidget):
             r = r.united(QRect(w // 2 - 450, int(h * 0.42) - 10, 900, 80))
         if self.interference is not None:
             r = r.united(QRect(w // 2 - 450, 76, 900, 96))
+        if self.camera_lost:
+            r = r.united(QRect(w // 2 - 450, 176, 900, 96))
         return r
 
     # painting ----------------------------------------------------------
@@ -199,7 +204,27 @@ class Overlay(QWidget):
             self._draw_closing(p, now)
         if self.interference is not None:
             self._draw_interference(p)
+        if self.camera_lost:
+            self._draw_warning(
+                p,
+                184,
+                "Camera disconnected: reconnecting...",
+                "Plug the webcam back in, or close the app that is using it.",
+            )
         p.end()
+
+    def _draw_warning(self, p: QPainter, top: float, title: str, sub: str) -> None:
+        p.setFont(QFont("Segoe UI", 14, QFont.Weight.DemiBold))
+        w = max(p.fontMetrics().horizontalAdvance(title), 420) + 70
+        rect = QRectF((self.width() - w) / 2, top, w, 78)
+        p.setPen(QPen(QColor(theme.DANGER), 2))
+        p.setBrush(QColor(22, 24, 29, 240))
+        p.drawRoundedRect(rect, 14, 14)
+        p.setPen(QColor(theme.TEXT))
+        p.drawText(rect.adjusted(0, 10, 0, -38), Qt.AlignmentFlag.AlignCenter, title)
+        p.setFont(QFont("Segoe UI", 10))
+        p.setPen(QColor(theme.MUTED))
+        p.drawText(rect.adjusted(0, 40, 0, -8), Qt.AlignmentFlag.AlignCenter, sub)
 
     def _draw_interference(self, p: QPainter) -> None:
         assert self.interference is not None
