@@ -196,3 +196,20 @@ def test_overlay_shows_and_clears_interference_banner(ui):
     ov.grab()  # paints without errors
     built.bridge.inject(GestureEvent("hands.interference", 0.1, {"active": False, "count": 1}))
     assert ov.interference is None
+
+
+def test_update_banner_hidden_until_update_event(ui, app):
+    bus, _, built = ui
+    assert built.sidebar.update_bar.isHidden()
+    bus.publish(GestureEvent("update.available", 0, {"version": "v0.2.0", "url": "https://x.test"}))
+    bus.dispatch_pending()
+    app.processEvents()
+    assert not built.sidebar.update_bar.isHidden()
+    assert built.sidebar.update_btn.text() == "v0.2.0 available: Download"
+    assert built.sidebar.update_url == "https://x.test"
+    built.sidebar.update_close.click()
+    assert built.sidebar.update_bar.isHidden()
+
+
+def test_check_for_updates_is_an_editable_setting():
+    assert "check_for_updates" in editable_keys()

@@ -75,6 +75,8 @@ DEFAULTS: dict[str, Any] = {
     "mode_switch_ms": 100,
     "mode_enter_ms": 150,
     "hand_lost_ms": 300,
+    # update check (core/update.py): packaged app only, one request per launch
+    "check_for_updates": True,
 }
 
 
