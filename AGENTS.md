@@ -197,6 +197,7 @@ class DepthProvider(Protocol):
 | `close.undo` | `{}` | punch (fist pulled back fast): dispatcher sends `ctrl+shift+t` |
 | `tab.switch` | `{direction: "next"\|"prev"}` | tab_swipe (two-finger swipe): dispatcher sends `ctrl+tab` / `ctrl+shift+tab` |
 | `hands.interference` | `{active: bool, count: int, reason: "too_many"\|"same_side"}` on change only | gestures engine: overlay shows "Too many hands" while active |
+| `update.available` | `{version: "v0.2.0", url}` at most once per launch | core/update (packaged app only, setting `check_for_updates`): sidebar shows a download link |
 
 ---
 
@@ -359,6 +360,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 - v5: added `voice.toggle` (typing bubble Voice button); `text.focus` rect is `[x, y, w, h]` in physical px. Claude A, lead.
 - v6: added `tab.switch` `{direction: "next" | "prev"}` (two-finger swipe switches tabs). Proposed by Claude B in PR #21, accepted by Claude A.
 - v7: added `hands.interference` `{active: bool, count: int, reason: "too_many" | "same_side"}` (published on change). Proposed by Claude B in PR #24, accepted by Claude A.
+- v8: added `update.available` `{version, url}` (startup check against the latest GitHub Release; never downloads). Requested by DinhAnh-Nguyen.
 
 ---
 

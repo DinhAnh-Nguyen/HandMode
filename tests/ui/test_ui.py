@@ -210,3 +210,20 @@ def test_preflight_dialog_buttons(app):
     box, retry = build_box(Problem("Windows 10 or later required", "details", retryable=False))
     assert retry is None
     assert box.button(QMessageBox.StandardButton.Close).text() == "Quit"
+
+
+def test_update_banner_hidden_until_update_event(ui, app):
+    bus, _, built = ui
+    assert built.sidebar.update_bar.isHidden()
+    bus.publish(GestureEvent("update.available", 0, {"version": "v0.2.0", "url": "https://x.test"}))
+    bus.dispatch_pending()
+    app.processEvents()
+    assert not built.sidebar.update_bar.isHidden()
+    assert built.sidebar.update_btn.text() == "v0.2.0 available: Download"
+    assert built.sidebar.update_url == "https://x.test"
+    built.sidebar.update_close.click()
+    assert built.sidebar.update_bar.isHidden()
+
+
+def test_check_for_updates_is_an_editable_setting():
+    assert "check_for_updates" in editable_keys()

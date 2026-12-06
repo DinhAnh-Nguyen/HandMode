@@ -24,6 +24,13 @@ jobs:
           cache: pip
       - run: pip install -e .[dev] pyinstaller
 
+      - name: Tag matches handmode.__version__
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = python -c "import handmode; print(handmode.__version__)"
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "tag ${{ github.ref_name }} != handmode.__version__ $v: bump the version first" }
+
       - name: Checks
         run: |
           ruff check .
