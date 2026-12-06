@@ -1,0 +1,63 @@
+name: Release
+
+# Push a version tag to build HandMode.exe and publish it as a GitHub Release:
+#   git tag v0.1.0 && git push origin v0.1.0
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  MODEL_URL: https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e .[dev] pyinstaller
+
+      - name: Checks
+        run: |
+          ruff check .
+          pytest -q
+
+      - name: Download hand model
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force packaging/models | Out-Null
+          Invoke-WebRequest $env:MODEL_URL -OutFile packaging/models/hand_landmarker.task
+
+      - name: Build
+        run: pyinstaller packaging/handmode.spec --noconfirm
+
+      - name: Smoke test (exe starts and parses args)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/HandMode/HandMode.exe -ArgumentList "--help" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "HandMode.exe --help exited $($p.ExitCode)" }
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          $name = "HandMode-${{ github.ref_name }}-windows-x64.zip"
+          Compress-Archive dist/HandMode $name
+          "ZIP=$name" >> $env:GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HandMode-windows
+          path: ${{ env.ZIP }}
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create ${{ github.ref_name }} ${{ env.ZIP }} --generate-notes --title "HandMode ${{ github.ref_name }}"

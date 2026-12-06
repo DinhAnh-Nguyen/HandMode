@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import sys
 
+from handmode.core.frozen import autostart_command
+
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 NAME = "HandMode"
 
 
 def command() -> str:
-    exe = sys.executable.replace("python.exe", "pythonw.exe")  # no console window
-    return f'"{exe}" -m handmode'
+    return autostart_command()  # no console window, from source or the packaged exe
 
 
 def is_enabled() -> bool:
