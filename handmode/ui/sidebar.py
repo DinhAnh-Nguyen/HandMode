@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QRect, Qt
-from PySide6.QtGui import QColor, QGuiApplication, QPainter
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QRect, Qt, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication, QPainter
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -120,6 +120,24 @@ class Sidebar(QWidget):
         header.addWidget(self.collapse_btn)
         v.addLayout(header)
         v.addWidget(self.mode_label)
+
+        # update.available (contract v8): hidden until a newer release exists
+        self.update_url = ""
+        self.update_bar = QFrame()
+        self.update_bar.setObjectName("UpdateBar")
+        bar = QHBoxLayout(self.update_bar)
+        bar.setContentsMargins(0, 0, 0, 0)
+        self.update_btn = QPushButton()
+        self.update_btn.setToolTip("Open the download page in your browser")
+        self.update_btn.clicked.connect(self._open_update)
+        self.update_close = QPushButton("\u2715")
+        self.update_close.setFixedWidth(28)
+        self.update_close.setToolTip("Hide until next start")
+        self.update_close.clicked.connect(self.update_bar.hide)
+        bar.addWidget(self.update_btn, 1)
+        bar.addWidget(self.update_close)
+        self.update_bar.hide()
+        v.addWidget(self.update_bar)
 
         self.toggle = QPushButton()
         self.toggle.setObjectName("Toggle")
@@ -281,7 +299,19 @@ class Sidebar(QWidget):
         if not on:
             self.mode_label.setText("Mode: Off")
 
+    def _open_update(self) -> None:
+        if self.update_url:
+            QDesktopServices.openUrl(QUrl(self.update_url))
+
+    def show_update(self, version: str, url: str) -> None:
+        self.update_url = url
+        self.update_btn.setText(f"{version} available: Download")
+        self.update_bar.show()
+
     def on_event(self, e: GestureEvent) -> None:
+        if e.name == "update.available":
+            self.show_update(str(e.data.get("version", "")), str(e.data.get("url", "")))
+            return
         if e.name == "mode.changed":
             mode = str(e.data.get("new", "")).split(".")[-1]
             self.mode_label.setText(f"Mode: {mode.title()}")
