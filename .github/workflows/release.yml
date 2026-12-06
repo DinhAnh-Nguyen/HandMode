@@ -51,6 +51,10 @@ jobs:
           $p = Start-Process dist/HandMode/HandMode.exe -ArgumentList "--help" -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "HandMode.exe --help exited $($p.ExitCode)" }
 
+      - name: Add README for downloaders
+        shell: pwsh
+        run: Copy-Item packaging/README.txt dist/HandMode/README.txt
+
       - name: Zip
         shell: pwsh
         run: |
