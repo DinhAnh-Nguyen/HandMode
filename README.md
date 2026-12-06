@@ -32,6 +32,8 @@ While you point, buttons and links under the cursor **glow**, and the cursor is 
 2. Unzip it anywhere and double-click `HandMode.exe`. You need Windows 10/11 and a webcam.
 3. The app isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
 
+If your webcam is missing, busy in another app (Zoom, Teams, Camera) or blocked by Windows privacy settings, HandMode tells you what to fix and lets you try again.
+
 Panic key: **Ctrl+Alt+G** turns gesture control off at any time.
 
 ## Install from source (for development)

@@ -20,6 +20,7 @@ from handmode.core.config import config
 from handmode.core.contracts import GestureEvent, HandFrame
 from handmode.core.frozen import ensure_std_streams, is_frozen
 from handmode.core.hotkey import start_panic_hotkey
+from handmode.core.preflight import Problem, resolve, run_checks
 from handmode.core.update import start_update_check
 from handmode.gestures.engine import GestureEngine
 from handmode.uia.focus import start_focus
@@ -110,16 +111,27 @@ def main(argv: list[str] | None = None) -> int:
     bus.start()
     print(f"HandMode running. Panic hotkey: {combo}.")
 
+    def checks() -> list[Problem]:
+        if args.replay:  # recorded frames: no camera, and runs anywhere for development
+            return []
+        return run_checks(int(config.get("camera_index", 0)))
+
     stop = threading.Event()
     try:
         if args.no_ui:
+            for problem in checks():
+                print(f"{problem.title}\n{problem.detail}")
+                return 1
             run_engine(args, stop)
         else:
             from PySide6.QtWidgets import QApplication
 
             from handmode.ui.app import build_ui
+            from handmode.ui.preflight_dialog import ask_retry
 
             app = QApplication.instance() or QApplication(sys.argv)
+            if not resolve(checks, ask_retry):  # missing/busy webcam, old Windows
+                return 1
             ui = build_ui(bus, config, app)  # noqa: F841 - keep windows alive
             if is_frozen() and config.get("check_for_updates", True):
                 start_update_check(bus.publish)  # after the UI subscribes; silent on failure
