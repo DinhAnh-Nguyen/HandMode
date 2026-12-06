@@ -196,3 +196,17 @@ def test_overlay_shows_and_clears_interference_banner(ui):
     ov.grab()  # paints without errors
     built.bridge.inject(GestureEvent("hands.interference", 0.1, {"active": False, "count": 1}))
     assert ov.interference is None
+
+
+def test_preflight_dialog_buttons(app):
+    from PySide6.QtWidgets import QMessageBox
+
+    from handmode.core.preflight import Problem
+    from handmode.ui.preflight_dialog import build_box
+
+    box, retry = build_box(Problem("Can't use your webcam", "details", retryable=True))
+    assert retry == QMessageBox.StandardButton.Retry
+    assert box.button(retry).text() == "Try again"
+    box, retry = build_box(Problem("Windows 10 or later required", "details", retryable=False))
+    assert retry is None
+    assert box.button(QMessageBox.StandardButton.Close).text() == "Quit"
