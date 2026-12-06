@@ -42,3 +42,13 @@ def test_release_workflow_ships_it():
 
 def test_no_em_dashes():
     assert "—" not in README
+
+
+def test_exe_manifest_declares_per_monitor_dpi():
+    import xml.etree.ElementTree as ET
+
+    manifest = Path("packaging/handmode.manifest")
+    root = ET.parse(manifest).getroot()
+    awareness = [e.text for e in root.iter() if e.tag.endswith("dpiAwareness")]
+    assert awareness == ["PerMonitorV2"]
+    assert "handmode.manifest" in Path("packaging/handmode.spec").read_text()

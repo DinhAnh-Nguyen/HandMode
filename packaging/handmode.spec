@@ -33,5 +33,6 @@ exe = EXE(
     name="HandMode",
     console=False,
     upx=False,  # UPX triggers antivirus false positives
+    manifest=str(ROOT / "packaging" / "handmode.manifest"),  # per-monitor DPI v2
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="HandMode", upx=False)
