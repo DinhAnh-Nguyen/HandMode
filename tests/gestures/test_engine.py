@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
+
+import pytest
 
 from handmode.core.config import DEFAULTS
 from handmode.core.contracts import GestureEvent, Hand, HandFrame, Mode
@@ -60,6 +63,29 @@ def test_pinch_clicks_with_frozen_cursor() -> None:
     n = names(events)
     assert n.count("click.down") == 1 and n.count("click.up") == 1
     assert n.index("click.down") < n.index("click.up")
+
+
+def _pinch_frames() -> list[HandFrame]:
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
+    hands += [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(3)]
+    hands += [[make_hand((0.5, 0.5), "point")] for _ in range(3)]
+    return frames_of(hands)
+
+
+def test_debug_log_writes_a_line_per_fired_gesture_when_enabled(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.INFO, logger="handmode.gesture_debug"):
+        run(_pinch_frames(), gesture_debug_log=True)
+    lines = [r.getMessage() for r in caplog.records if r.name == "handmode.gesture_debug"]
+    assert any(line.startswith("click.down") and "pinch=" in line for line in lines)
+    assert not any(line.startswith(("cursor.move", "hand.frame")) for line in lines)
+
+
+def test_debug_log_is_silent_when_disabled(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO, logger="handmode.gesture_debug"):
+        run(_pinch_frames())
+    assert not [r for r in caplog.records if r.name == "handmode.gesture_debug"]
 
 
 def test_losing_hand_mid_pinch_releases_button() -> None:
