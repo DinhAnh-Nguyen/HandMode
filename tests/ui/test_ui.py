@@ -247,3 +247,17 @@ def test_preflight_dialog_offers_log_for_tracking_failure(app):
     assert retry is None
     assert any(b.text() == "Open log" for b in box.buttons())
     assert "handmode.log" in box.detailedText()
+
+
+def test_sidebar_never_sits_off_screen(ui):
+    """Windows only repaints the on-screen part, so an off-screen panel looks frozen."""
+    from PySide6.QtGui import QGuiApplication
+
+    _, _, built = ui
+    sb = built.sidebar
+    area = QGuiApplication.primaryScreen().availableGeometry()
+    for _ in range(2):
+        g = sb.geometry()
+        assert area.left() <= g.left() and g.right() <= area.right()
+        assert sb.panel.isVisibleTo(sb) == sb.expanded
+        sb.toggle_expanded()
