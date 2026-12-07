@@ -128,3 +128,38 @@ def test_panic_off_works_and_clears_lock() -> None:
     engine.process(frame(6, [point(0.3, 0)]))
     assert engine.modes.mode is Mode.OFF
     assert lock_events(out)[-1]["locked"] is False
+
+
+def body_frame(i: int, hand: Hand, face: tuple[float, float] = (0.5, 0.2)) -> HandFrame:
+    body = Body(id=0, shoulder_left=(0.7, 0.4), shoulder_right=(0.3, 0.4), face=face)
+    return HandFrame(t=i * DT, hands=[hand], bodies=[body])
+
+
+def pointing_at(x: float, y: float) -> Hand:
+    return replace(make_hand((x, y), "point"), owner=0)
+
+
+def test_nose_scratch_fires_nothing() -> None:
+    # hand near the face (above the shoulder line): wake and cursor never happen
+    engine, ev = drive([body_frame(i, pointing_at(0.5, 0.25)) for i in range(40)])
+    assert engine.modes.mode is Mode.IDLE
+    assert not {"cursor.move", "person.lock"} & set(names(ev))
+
+
+def test_hand_above_shoulders_but_off_face_is_ignored() -> None:
+    _, ev = drive([body_frame(i, pointing_at(0.9, 0.15)) for i in range(40)])
+    assert "cursor.move" not in names(ev)
+
+
+def test_pointing_below_shoulders_still_works() -> None:
+    engine, ev = drive([body_frame(i, pointing_at(0.5, 0.7)) for i in range(40)])
+    assert engine.modes.mode is Mode.POINTER
+    assert "cursor.move" in names(ev)
+
+
+def test_face_zone_radius_is_a_setting() -> None:
+    frames = [body_frame(i, pointing_at(0.5, 0.7), face=(0.5, 0.6)) for i in range(40)]
+    _, ev = drive(frames)
+    assert "cursor.move" not in names(ev)
+    _, ev = drive(frames, face_zone_radius=0.0)
+    assert "cursor.move" in names(ev)
