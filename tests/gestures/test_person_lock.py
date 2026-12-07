@@ -1,0 +1,130 @@
+"""Person lock (#55): the wake hand's body is locked, other bodies are ignored."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+from handmode.core.contracts import Body, GestureEvent, Hand, HandFrame, Mode
+from handmode.gestures.engine import GestureEngine
+from handmode.vision.fake_tracker import FakeTracker
+from handmode.vision.synth import make_hand
+from tests.gestures.test_engine import Cfg, names
+
+FIXTURES = Path(__file__).parent.parent / "fixtures"
+DT = 1 / 30
+
+
+def frame(i: int, hands: list[Hand], body_ids: tuple[int, ...] = (0, 1)) -> HandFrame:
+    return HandFrame(t=i * DT, hands=hands, bodies=[Body(id=b) for b in body_ids])
+
+
+def drive(frames: list[HandFrame], **cfg: object) -> tuple[GestureEngine, list[GestureEvent]]:
+    out: list[GestureEvent] = []
+    engine = GestureEngine(Cfg(**cfg), out.append)
+    for f in frames:
+        engine.process(f)
+    return engine, out
+
+
+def point(x: float, owner: int | None, side: str = "Right") -> Hand:
+    return replace(make_hand((x, 0.5), "point", handedness=side), owner=owner)
+
+
+def lock_events(events: list[GestureEvent]) -> list[dict]:
+    return [e.data for e in events if e.name == "person.lock"]
+
+
+def fixture_frames(name: str) -> list[HandFrame]:
+    return [replace(f, t=i * DT) for i, f in enumerate(FakeTracker(FIXTURES / name))]
+
+
+def test_wake_hand_claims_the_lock_and_announces_it() -> None:
+    _, ev = drive([frame(i, [point(0.3, 0)]) for i in range(5)])
+    assert lock_events(ev) == [{"locked": True, "body": 0}]
+
+
+def test_foreign_hand_is_ignored_while_locked() -> None:
+    frames = [frame(i, [point(0.3, 0)]) for i in range(5)]
+    frames += [frame(5 + i, [point(0.3, 0), point(0.8 - i * 0.01, 1)]) for i in range(10)]
+    engine, ev = drive(frames)
+    assert engine.modes.mode is Mode.POINTER
+    assert "hands.interference" not in names(ev)
+    moves = [e.data["x"] for e in ev if e.name == "cursor.move"]
+    assert max(moves) - min(moves) < 0.05  # cursor stayed on person 0's hand
+
+
+def test_lock_releases_after_owner_missing_too_long() -> None:
+    frames = [frame(i, [point(0.3, 0)]) for i in range(5)]
+    frames += [frame(5 + i, [], body_ids=(1,)) for i in range(int(3.2 / DT))]
+    _, ev = drive(frames)
+    assert lock_events(ev)[-1] == {"locked": False, "body": None}
+
+
+def test_lock_survives_short_absence() -> None:
+    frames = [frame(i, [point(0.3, 0)]) for i in range(5)]
+    frames += [frame(5 + i, [], body_ids=(1,)) for i in range(int(1.0 / DT))]
+    frames += [frame(100 + i, [point(0.3, 0)]) for i in range(3)]
+    _, ev = drive(frames)
+    assert lock_events(ev) == [{"locked": True, "body": 0}]
+
+
+def test_release_time_is_a_setting() -> None:
+    frames = [frame(i, [point(0.3, 0)]) for i in range(5)]
+    frames += [frame(5 + i, [], body_ids=(1,)) for i in range(int(1.2 / DT))]
+    _, ev = drive(frames, lock_release_ms=1000)
+    assert lock_events(ev)[-1]["locked"] is False
+
+
+def test_someone_else_can_take_over_after_release() -> None:
+    frames = [frame(i, [point(0.3, 0)]) for i in range(5)]
+    frames += [frame(5 + i, [], body_ids=(1,)) for i in range(int(3.2 / DT))]
+    base = 5 + int(3.2 / DT)
+    frames += [frame(base + i, [point(0.8, 1)], body_ids=(1,)) for i in range(5)]
+    _, ev = drive(frames)
+    assert lock_events(ev)[-1] == {"locked": True, "body": 1}
+
+
+def test_two_people_one_hand_each_never_zoom() -> None:
+    _, ev = drive(fixture_frames("two_people.jsonl"))
+    assert "zoom" not in names(ev)
+    assert not any(e.name == "mode.changed" and e.data["new"] == "ZOOM" for e in ev)
+
+
+def test_one_person_two_hands_is_not_interference() -> None:
+    _, ev = drive(fixture_frames("one_person_two_hands.jsonl"))
+    assert "hands.interference" not in names(ev)
+
+
+def test_unowned_hand_while_locked_is_interference() -> None:
+    frames = [frame(i, [point(0.3, 0)]) for i in range(5)]
+    frames += [frame(5 + i, [point(0.3, 0), point(0.8, None)]) for i in range(15)]
+    _, ev = drive(frames)
+    intf = [e.data for e in ev if e.name == "hands.interference"]
+    assert intf and intf[0]["active"] is True
+
+
+def test_setting_off_keeps_old_behaviour() -> None:
+    frames = [frame(i, [point(0.3, 0), point(0.8, 1)]) for i in range(15)]
+    _, ev = drive(frames, person_lock_enabled=False)
+    assert lock_events(ev) == []
+    assert any(e.name == "hands.interference" for e in ev)  # same_side rule, as before
+
+
+def test_no_bodies_keeps_old_behaviour() -> None:
+    frames = [HandFrame(t=i * DT, hands=[point(0.3, 0), point(0.8, 1)]) for i in range(15)]
+    _, ev = drive(frames)
+    assert lock_events(ev) == []
+    assert any(e.name == "hands.interference" for e in ev)
+
+
+def test_panic_off_works_and_clears_lock() -> None:
+    cfg = Cfg()
+    out: list[GestureEvent] = []
+    engine = GestureEngine(cfg, out.append)
+    for i in range(5):
+        engine.process(frame(i, [point(0.3, 0)]))
+    cfg.values["enabled"] = False
+    engine.process(frame(6, [point(0.3, 0)]))
+    assert engine.modes.mode is Mode.OFF
+    assert lock_events(out)[-1]["locked"] is False

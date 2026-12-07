@@ -42,6 +42,9 @@ class GestureEngine:
         self._interf_since: float | None = None
         self._interf_active = False
         self._hands: dict[str, Hand] = {}
+        self._locked: int | None = None  # body id that owns control (person lock)
+        self._candidate: int | None = None  # body whose hand may complete the wake
+        self._lock_seen_t = 0.0
 
     def _assign_sides(self, frame: HandFrame) -> dict[str, Hand]:
         """Which hand is which. MediaPipe's Left/Right label flips often on a webcam,
@@ -87,11 +90,51 @@ class GestureEngine:
             return vertical[0], len(vertical)
         return poses[0], 1
 
-    def _interference(self, frame: HandFrame) -> tuple[bool, str]:
+    def _lock_event(self, t: float) -> GestureEvent:
+        return GestureEvent(
+            "person.lock", t, {"locked": self._locked is not None, "body": self._locked}
+        )
+
+    def _apply_lock(self, frame: HandFrame, events: list[GestureEvent]) -> tuple[HandFrame, bool]:
+        """Person lock: drop hands of other bodies. Returns (frame, has_unowned_hand).
+
+        Off, or no body data in the frame: the frame passes through untouched.
+        """
+        on = bool(self.cfg.get("person_lock_enabled", True)) and bool(self.cfg.get("enabled", True))
+        if not on:
+            self._candidate = None
+            if self._locked is not None:
+                self._locked = None
+                events.append(self._lock_event(frame.t))
+            return frame, False
+        if self._locked is not None:
+            seen = any(b.id == self._locked for b in frame.bodies) or any(
+                h.owner == self._locked for h in frame.hands
+            )
+            if seen:
+                self._lock_seen_t = frame.t
+            elif (frame.t - self._lock_seen_t) * 1000 > self.cfg.get("lock_release_ms", 3000):
+                self._locked = None
+                events.append(self._lock_event(frame.t))
+        if not frame.bodies:
+            return frame, False
+        if self._locked is None:
+            owned = [h for h in frame.hands if h.owner is not None]
+            best = max(owned, key=lambda h: h.score).owner if owned else None
+            self._candidate = best
+            mine = [h for h in owned if h.owner == best]
+            return HandFrame(t=frame.t, hands=mine, bodies=frame.bodies), False
+        mine = [h for h in frame.hands if h.owner in (self._locked, None)]
+        unowned = any(h.owner is None for h in mine)
+        return HandFrame(t=frame.t, hands=mine, bodies=frame.bodies), unowned
+
+    def _interference(self, frame: HandFrame, force: bool = False) -> tuple[bool, str]:
         """3+ hands, or 2 hands with the same label, held for ``interference_ms``."""
         n = len(frame.hands)
         reason = ""
-        if n >= 3:
+        if force:
+            reason = "too_many"
+        elif n >= 3:
             reason = "too_many"
         elif n == 2 and frame.hands[0].handedness == frame.hands[1].handedness:
             reason = "same_side"
@@ -105,7 +148,8 @@ class GestureEngine:
 
     def process(self, frame: HandFrame) -> list[GestureEvent]:
         events: list[GestureEvent] = []
-        blocked, reason = self._interference(frame)
+        frame, unowned = self._apply_lock(frame, events)
+        blocked, reason = self._interference(frame, unowned)
         if blocked != self._interf_active:
             self._interf_active = blocked
             data = {"active": blocked, "count": len(frame.hands), "reason": reason or None}
@@ -121,6 +165,17 @@ class GestureEngine:
         enabled = bool(self.cfg.get("enabled", True))
         changed = self.modes.update(enabled, right, left, frame.t, thumb, thumb_hands)
         mode = self.modes.mode
+        if (
+            self._locked is None
+            and self._candidate is not None
+            and mode
+            not in (
+                Mode.OFF,
+                Mode.IDLE,
+            )
+        ):
+            self._locked, self._lock_seen_t = self._candidate, frame.t
+            events.append(self._lock_event(frame.t))
         if changed:
             events.append(changed)
             if mode is not Mode.POINTER:
