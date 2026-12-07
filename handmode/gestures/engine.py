@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from typing import Any
 
@@ -17,6 +18,10 @@ from handmode.gestures.tab_swipe import TabSwipe, is_two_finger_pose
 from handmode.gestures.thumbs import thumb_pose
 from handmode.gestures.zoom import TwoHandZoom
 from handmode.vision.features import FeatureExtractor
+
+# local only (handmode.log); noisy per-frame events are not "fired gestures"
+debug_log = logging.getLogger("handmode.gesture_debug")
+_DEBUG_SKIP = frozenset({"cursor.move", "hand.frame"})
 
 
 class GestureEngine:
@@ -55,7 +60,9 @@ class GestureEngine:
         by_side = self._assign_sides(frame)
         self._hands = by_side
         out: dict[str, HandFeatures] = {}
+        anchor = str(self.cfg.get("cursor_anchor", "knuckle"))
         for side, fx in self._fx.items():
+            fx.cursor_anchor = anchor
             if side in by_side:
                 out[side] = fx(by_side[side], frame.t)
             else:
@@ -156,4 +163,25 @@ class GestureEngine:
 
         for e in events:
             self.publish(e)
+        if self.cfg.get("gesture_debug_log", False):
+            self._debug_log(events, right)
         return events
+
+    def _debug_log(self, events: list[GestureEvent], main_feats: HandFeatures | None) -> None:
+        """Opt-in: one local log line per fired gesture (event, pose, key features)."""
+        main = "Left" if self.cfg.get("handedness", "right") == "left" else "Right"
+        raw = self._hands.get(main)
+        if main_feats is None:
+            pose = "none"
+        else:
+            fingers = "".join("1" if up else "0" for up in main_feats.fingers_up)
+            pose = (
+                f"fingers={fingers} pinch={main_feats.pinch:.2f} "
+                f"scale={main_feats.palm_scale:.3f} thumb={thumb_pose(raw) if raw else None}"
+            )
+        for e in events:
+            if e.name in _DEBUG_SKIP:
+                continue
+            debug_log.info(
+                "%s t=%.3f mode=%s %s data=%s", e.name, e.t, self.modes.mode.name, pose, e.data
+            )

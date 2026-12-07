@@ -54,7 +54,10 @@ def pinch_ratio(hand: Hand) -> float:
 class FeatureExtractor:
     """Stateful: keeps the cursor filter and previous position for velocity."""
 
-    def __init__(self, min_cutoff: float = 1.0, beta: float = 0.01) -> None:
+    def __init__(
+        self, min_cutoff: float = 1.0, beta: float = 0.01, cursor_anchor: str = "knuckle"
+    ) -> None:
+        self.cursor_anchor = cursor_anchor  # "knuckle" (index MCP) or "tip"; may change live
         self._filter = OneEuroFilter2D(min_cutoff, beta)
         self._prev: tuple[float, Point] | None = None
 
@@ -65,7 +68,8 @@ class FeatureExtractor:
     def __call__(self, hand: Hand, t: float) -> HandFeatures:
         tip = hand.landmarks[INDEX_TIP]
         raw: Point = (tip[0], tip[1])
-        cursor = self._filter(raw, t)
+        anchor = hand.landmarks[INDEX_MCP] if self.cursor_anchor == "knuckle" else tip
+        cursor = self._filter((anchor[0], anchor[1]), t)
         # velocity from the raw tip: the smoothed cursor lags, and swipes need real speed
         velocity: Point = (0.0, 0.0)
         if self._prev is not None and t > self._prev[0]:
