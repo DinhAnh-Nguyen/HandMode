@@ -6,11 +6,14 @@ instead of a sidebar that quietly does nothing.
 
 from __future__ import annotations
 
+import logging
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
 MIN_WINDOWS_BUILD = 10240  # Windows 10 RTM
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -18,6 +21,7 @@ class Problem:
     title: str
     detail: str
     retryable: bool  # True: the user can fix it and try again without restarting
+    show_log: bool = False  # offer an "Open log" button (details are in the log file)
 
 
 def check_windows(platform: str | None = None, build: int | None = None) -> Problem | None:
@@ -72,14 +76,37 @@ def check_camera(index: int, opener: Callable[[int], bool] = open_camera) -> Pro
     )
 
 
+def tracking_self_test() -> None:
+    from handmode.vision.tracker import self_test  # imports MediaPipe: may itself fail
+
+    self_test()
+
+
+def check_tracking(tester: Callable[[], None] = tracking_self_test) -> Problem | None:
+    """Can MediaPipe load and run? Catches a broken install or packaged build early."""
+    try:
+        tester()
+    except Exception:  # noqa: BLE001 - any failure here means no hand tracking
+        log.exception("hand tracking self-test failed")
+        return Problem(
+            "Hand tracking couldn't start",
+            "HandMode's hand-tracking engine failed to load. This is a bug in HandMode, "
+            "not your PC. Please send the log file to the developer.",
+            retryable=False,
+            show_log=True,
+        )
+    return None
+
+
 def run_checks(
     camera_index: int,
     *,
     check_cam: bool = True,
     opener: Callable[[int], bool] = open_camera,
     windows: Callable[[], Problem | None] = check_windows,
+    tracking: Callable[[], Problem | None] = check_tracking,
 ) -> list[Problem]:
-    """All problems found. A Windows problem stops further checks (the camera code needs it)."""
+    """The first problem found: Windows, then the webcam, then hand tracking."""
     problem = windows()
     if problem is not None:
         return [problem]
@@ -87,6 +114,9 @@ def run_checks(
         cam = check_camera(camera_index, opener)
         if cam is not None:
             return [cam]
+    track = tracking()
+    if track is not None:
+        return [track]
     return []
 
 

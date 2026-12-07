@@ -18,3 +18,7 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q
+      - name: Self-test from source (MediaPipe + UI load)
+        run: python -m handmode --self-test
+        env:
+          QT_QPA_PLATFORM: offscreen

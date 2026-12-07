@@ -45,11 +45,12 @@ jobs:
       - name: Build
         run: pyinstaller packaging/handmode.spec --noconfirm
 
-      - name: Smoke test (exe starts and parses args)
+      - name: Smoke test (packaged app loads hand tracking and the UI)
         shell: pwsh
         run: |
-          $p = Start-Process dist/HandMode/HandMode.exe -ArgumentList "--help" -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "HandMode.exe --help exited $($p.ExitCode)" }
+          $p = Start-Process dist/HandMode/HandMode.exe -ArgumentList "--self-test" -PassThru -Wait
+          Get-Content "$env:APPDATA/HandMode/handmode.log" -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "HandMode.exe --self-test exited $($p.ExitCode) (log above)" }
 
       - name: Add README for downloaders
         shell: pwsh
@@ -58,7 +59,7 @@ jobs:
       - name: Zip
         shell: pwsh
         run: |
-          $name = "HandMode-${{ github.ref_name }}-windows-x64.zip"
+          $name = "HandMode-$("${{ github.ref_name }}" -replace "/", "-")-windows-x64.zip"
           Compress-Archive dist/HandMode/* $name  # contents only: one extract, then run HandMode.exe
           "ZIP=$name" >> $env:GITHUB_ENV
 
