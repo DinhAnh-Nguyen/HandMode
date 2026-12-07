@@ -62,6 +62,9 @@ DEFAULTS: dict[str, Any] = {
     # hand-count rules (contract v7 hands.interference)
     "interference_ms": 300,
     "interference_same_side": True,
+    # person lock (#55): the body whose hand wakes the app owns control
+    "person_lock_enabled": True,
+    "lock_release_ms": 3000,
     # swipes (WS2 snap.py, tab_swipe.py): normalized units per second
     "snap_velocity": 2.5,
     "tab_swipe_velocity": 2.5,
