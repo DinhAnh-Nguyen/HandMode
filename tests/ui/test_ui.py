@@ -103,7 +103,7 @@ def test_ghost_hand_shows_and_hides(ui, app):
     full = ghost.target_alpha(now, "POINTER", 0.0, False, False)
     assert full == pytest.approx(cfg.get("hand_opacity"))
     assert ghost.target_alpha(now, "POINTER", 0.0, False, True) < full  # hover dims
-    assert ghost.target_alpha(now, "POINTER", 0.5, False, False) == 0  # dragging hides
+    assert ghost.target_alpha(now, "POINTER", 0.7, False, False) == 0  # dragging hides
     assert ghost.target_alpha(now, "POINTER", 0.1, False, False) == full  # quick click stays
     assert ghost.target_alpha(now, "POINTER", 0.0, True, False) == 0  # closing banner hides
     assert ghost.target_alpha(now + 1.0, "POINTER", 0.0, False, False) == 0  # hand gone

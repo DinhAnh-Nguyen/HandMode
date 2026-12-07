@@ -45,7 +45,8 @@ DEFAULTS: dict[str, Any] = {
     "custom_gestures": [],
     "click_test_results": [],  # click A/B test rounds (ui/click_test.py)
     # added by bootstrap (not in v1 schema, safe defaults)
-    "drag_hold_ms": 300,
+    "click_max_hold_ms": 600,
+    "drag_move_threshold": 0.02,
     "click_debounce_ms": 150,
     "double_click_ms": 400,
     "double_click_px": 10,

@@ -2,7 +2,8 @@
 
 Pinch: thumb + index together. On pinch start the cursor freezes where it was
 ``click_freeze_ms`` ago (the pinch itself drags the fingertip). Holding the
-pinch past ``drag_hold_ms`` unfreezes it so you can drag.
+pinch is always a click until ``click_max_hold_ms``; after that it becomes a drag
+only once the hand moved more than ``drag_move_threshold`` (fraction of the frame).
 
 Tap: push the pointing hand toward the screen, like touching a touchscreen.
 Palm scale rising more than ``tap_scale_jump`` within ``tap_window_ms`` presses;
@@ -123,7 +124,11 @@ class PointerClick:
 
         # move ---------------------------------------------------------------
         if self._method == "pinch" and self._frozen is not None:
-            if (f.t - self._down_t) * 1000 < cfg.get("drag_hold_ms", 300):
+            if (f.t - self._down_t) * 1000 < cfg.get("click_max_hold_ms", 600):
                 return []  # still frozen: a click, not a drag yet
+            fx, fy = self._frozen
+            moved = ((pos[0] - fx) ** 2 + (pos[1] - fy) ** 2) ** 0.5
+            if moved <= cfg.get("drag_move_threshold", 0.02):
+                return []  # held long but the hand did not move: still a click
             self._frozen = None  # drag: cursor follows again
         return [GestureEvent("cursor.move", f.t, {"x": pos[0], "y": pos[1]})]

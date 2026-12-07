@@ -586,3 +586,37 @@ def test_one_mislabeled_frame_is_not_interference() -> None:
     hands = [[a, left] for _ in range(5)] + [[a, wrong]] + [[a, left] for _ in range(5)]
     _, events = run(frames_of(hands))
     assert not _interf(events)
+
+
+def _long_pinch(moved: bool) -> list[HandFrame]:
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
+    hands += [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(24)]  # 0.8 s
+    if moved:
+        hands += [[make_hand((0.6, 0.5), "point", pinch=1.0)] for _ in range(6)]
+    hands += [[make_hand((0.6 if moved else 0.5, 0.5), "point")] for _ in range(3)]
+    return frames_of(hands)
+
+
+def _moves_while_down(events: list[GestureEvent]) -> list[GestureEvent]:
+    n = names(events)
+    down, up = n.index("click.down"), n.index("click.up")
+    return [e for e in events[down + 1 : up] if e.name == "cursor.move"]
+
+
+def test_long_pinch_without_movement_stays_a_plain_click() -> None:
+    _, events = run(_long_pinch(moved=False))
+    assert names(events).count("click.down") == 1
+    assert _moves_while_down(events) == []
+
+
+def test_long_pinch_with_movement_becomes_a_drag() -> None:
+    _, events = run(_long_pinch(moved=True))
+    assert _moves_while_down(events)
+
+
+def test_quick_pinch_with_movement_is_still_a_click() -> None:
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
+    hands += [[make_hand((0.55 + 0.01 * i, 0.5), "point", pinch=1.0)] for i in range(6)]
+    hands += [[make_hand((0.6, 0.5), "point")] for _ in range(3)]
+    _, events = run(frames_of(hands))
+    assert _moves_while_down(events) == []
