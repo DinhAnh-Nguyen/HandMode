@@ -42,6 +42,15 @@ class GestureEngine:
         self._interf_since: float | None = None
         self._interf_active = False
         self._hands: dict[str, Hand] = {}
+        self._hold_since: dict[str, float] = {}
+
+    def _held(self, key: str, active: bool, t: float) -> bool:
+        """True once ``active`` has been true for ``gesture_hold_ms`` without a break."""
+        if not active:
+            self._hold_since.pop(key, None)
+            return False
+        since = self._hold_since.setdefault(key, t)
+        return (t - since) * 1000 >= self.cfg.get("gesture_hold_ms", 150)
 
     def _assign_sides(self, frame: HandFrame) -> dict[str, Hand]:
         """Which hand is which. MediaPipe's Left/Right label flips often on a webcam,
@@ -76,7 +85,8 @@ class GestureEngine:
         double (faster scroll). Two thumbs that disagree cancel out. Scroll only
         reads up/down; for scrub (left/right) the main hand wins.
         """
-        poses = [thumb_pose(h) for side in (main, other) if (h := self._hands.get(side))]
+        curl = float(self.cfg.get("thumb_index_curl", 1.0))
+        poses = [thumb_pose(h, curl) for side in (main, other) if (h := self._hands.get(side))]
         poses = [p for p in poses if p]
         if not poses:
             return None, 0
@@ -141,12 +151,21 @@ class GestureEngine:
         events += self.punch.tick(frame.t)
         if mode is Mode.POINTER and right:
             events += self.punch.update(right)  # open palm cancels a pending close
-            events += self.rock_on.update(right)
-            events += self.snap.update(right)
+            t = frame.t
+            if self._held("rock_on", is_rock_on(right), t):
+                events += self.rock_on.update(right)
+            else:
+                self.rock_on.reset()
+            if self._held("palm", right.is_open_palm, t):
+                events += self.snap.update(right)
+            else:
+                self.snap.reset()
             raw = self._hands.get(main)
             two_finger = raw is not None and is_two_finger_pose(right, raw)
-            if raw is not None:
+            if raw is not None and self._held("two_finger", two_finger, t):
                 events += self.tab_swipe.update(right, raw)
+            else:
+                self.tab_swipe.reset()
             # hold the cursor still during rock-on and a two-finger swipe, but never
             # block a pinch (people pinch with the middle finger up too)
             pinching = right.pinch < self.cfg.get("pinch_up", 0.40)
