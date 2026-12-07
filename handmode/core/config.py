@@ -17,6 +17,7 @@ from typing import Any
 DEFAULTS: dict[str, Any] = {
     "enabled": True,
     "click_method": "pinch",  # "pinch" | "tap" | "both"
+    "cursor_anchor": "knuckle",  # "knuckle" (index MCP, steady while pinching) | "tip"
     "pinch_down": 0.32,
     "pinch_up": 0.45,
     "click_freeze_ms": 120,

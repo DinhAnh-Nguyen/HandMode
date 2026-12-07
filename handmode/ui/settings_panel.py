@@ -10,6 +10,7 @@ from typing import Any
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
@@ -31,8 +32,15 @@ def label_for(key: str) -> str:
     return text[:1].upper() + text[1:]
 
 
+CHOICES: dict[str, tuple[str, ...]] = {"cursor_anchor": ("knuckle", "tip")}
+
+
 def editable_keys() -> list[str]:
-    return [k for k, v in DEFAULTS.items() if k not in HIDDEN and isinstance(v, (bool, int, float))]
+    return [
+        k
+        for k, v in DEFAULTS.items()
+        if k not in HIDDEN and (k in CHOICES or isinstance(v, (bool, int, float)))
+    ]
 
 
 class SettingsPanel(QWidget):
@@ -71,6 +79,12 @@ class SettingsPanel(QWidget):
 
     def _make_editor(self, key: str, value: Any) -> QWidget:
         default = DEFAULTS[key]
+        if key in CHOICES:
+            combo = QComboBox()
+            combo.addItems(CHOICES[key])
+            combo.setCurrentText(str(value))
+            combo.currentTextChanged.connect(lambda v, k=key: self.cfg.set(k, str(v)))
+            return combo
         if isinstance(default, bool):
             box = QCheckBox()
             box.setChecked(bool(value))
@@ -93,7 +107,9 @@ class SettingsPanel(QWidget):
     def reset_defaults(self) -> None:
         for key, editor in self.editors.items():
             value = DEFAULTS[key]
-            if isinstance(editor, QCheckBox):
+            if isinstance(editor, QComboBox):
+                editor.setCurrentText(str(value))
+            elif isinstance(editor, QCheckBox):
                 editor.setChecked(bool(value))
             elif isinstance(editor, QSpinBox):
                 editor.setValue(int(value))

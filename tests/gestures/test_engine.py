@@ -55,6 +55,35 @@ def test_pointing_moves_cursor_without_delay() -> None:
     assert names(events)[:2] == ["mode.changed", "cursor.move"]  # first frame already moves
 
 
+def _pinching_hand_frames() -> list[HandFrame]:
+    """Pointing hand whose index tip dips toward the thumb while pinching (knuckle fixed)."""
+    hands: list[list[Hand]] = []
+    for i in range(20):
+        hand = make_hand((0.5, 0.5), "point")
+        lm = list(hand.landmarks)
+        if i >= 10:  # pinch: the tip moves 0.04 down and left, the knuckle (5) stays
+            x, y, z = lm[8]
+            lm[8] = (x - 0.04, y + 0.04, z)
+        hands.append([Hand(landmarks=lm, handedness=hand.handedness, score=hand.score)])
+    return frames_of(hands)
+
+
+def _cursor_xs(events: list[GestureEvent]) -> list[float]:
+    return [e.data["x"] for e in events if e.name == "cursor.move"]
+
+
+def test_knuckle_anchor_cursor_ignores_pinch_motion() -> None:
+    _, events = run(_pinching_hand_frames(), click_method="tap")
+    xs = _cursor_xs(events)
+    assert xs and max(xs) - min(xs) < 0.002
+
+
+def test_tip_anchor_cursor_follows_the_tip() -> None:
+    _, events = run(_pinching_hand_frames(), click_method="tap", cursor_anchor="tip")
+    xs = _cursor_xs(events)
+    assert max(xs) - min(xs) > 0.02
+
+
 def test_pinch_clicks_with_frozen_cursor() -> None:
     hands = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
     hands += [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(3)]

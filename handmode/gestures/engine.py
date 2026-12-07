@@ -60,7 +60,9 @@ class GestureEngine:
         by_side = self._assign_sides(frame)
         self._hands = by_side
         out: dict[str, HandFeatures] = {}
+        anchor = str(self.cfg.get("cursor_anchor", "knuckle"))
         for side, fx in self._fx.items():
+            fx.cursor_anchor = anchor
             if side in by_side:
                 out[side] = fx(by_side[side], frame.t)
             else:
