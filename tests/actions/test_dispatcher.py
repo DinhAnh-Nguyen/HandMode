@@ -114,3 +114,22 @@ def test_voice_toggle_presses_win_h():
     cfg.set("voice_typing_enabled", False)
     send(bus, "voice.toggle")
     assert fake.calls == [("keys", ("win+h",))]
+
+
+def test_scroll_never_presses_keys_or_modifiers():
+    bus, fake, *_ = setup()
+    for dy in (120, -120, 240):
+        send(bus, "scroll", dy=dy)
+    assert fake.names() == ["scroll"] * 3
+    assert not any(c[0] == "keys" for c in fake.calls)
+
+
+def test_zoom_uses_ctrl_scroll_not_keys_and_release_all_clears_modifiers():
+    bus, fake, cfg, osk, d = setup()
+    calls = []
+    fake.ctrl_scroll = lambda dy: calls.append(("ctrl_scroll", dy))
+    fake.release_modifiers = lambda: calls.append(("release_modifiers",))
+    send(bus, "zoom", delta=120)
+    d.release_all()
+    assert calls == [("ctrl_scroll", 120), ("release_modifiers",)]
+    assert fake.calls == []
