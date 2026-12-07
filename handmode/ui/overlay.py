@@ -64,6 +64,9 @@ class Overlay(QWidget):
         self.hover_rect: QRectF | None = None
         self.interference: dict | None = None  # contract v7 hands.interference
         self.camera_lost = False  # contract v9 camera.status
+        self.locked = False  # person.lock: someone owns control
+        self.hint_until = 0.0  # "ignoring other hand" hint, shown once per session
+        self._hint_shown = False
 
         bridge.event.connect(self.on_event)
         self._timer = QTimer(self)
@@ -107,6 +110,12 @@ class Overlay(QWidget):
                 self.closing = None
         elif name == "camera.status":
             self.camera_lost = not e.data.get("connected", True)
+        elif name == "person.lock":
+            self.locked = bool(e.data.get("locked"))
+        elif name == "person.ignored":
+            if not self._hint_shown:
+                self._hint_shown = True
+                self.hint_until = now + 4.0
         elif name == "hands.interference":
             self.interference = dict(e.data) if e.data.get("active") else None
         elif name == "hand.frame":
@@ -157,6 +166,8 @@ class Overlay(QWidget):
             r = r.united(self.hover_rect.toAlignedRect().adjusted(-10, -10, 10, 10))
         if now < self.badge_until:
             r = r.united(QRect(w // 2 - 260, 16, 520, 56))
+        if self.locked or now < self.hint_until:
+            r = r.united(QRect(w - 330, 16, 320, 90))
         if self.closing is not None:
             r = r.united(QRect(w // 2 - 450, int(h * 0.42) - 10, 900, 80))
         if self.interference is not None:
@@ -200,6 +211,10 @@ class Overlay(QWidget):
         if now < self.badge_until:
             self._draw_badge(p, self.mode)
 
+        if self.locked:
+            self._draw_pill(p, 24, "Locked to you")
+        if now < self.hint_until:
+            self._draw_pill(p, 72, "Ignoring other hand")
         if self.closing is not None:
             self._draw_closing(p, now)
         if self.interference is not None:
@@ -212,6 +227,16 @@ class Overlay(QWidget):
                 "Plug the webcam back in, or close the app that is using it.",
             )
         p.end()
+
+    def _draw_pill(self, p: QPainter, top: float, text: str) -> None:
+        p.setFont(QFont("Segoe UI", 11, QFont.Weight.DemiBold))
+        w = p.fontMetrics().horizontalAdvance(text) + 36
+        rect = QRectF(self.width() - w - 16, top, w, 36)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(22, 24, 29, 225))
+        p.drawRoundedRect(rect, 18, 18)
+        p.setPen(QColor(theme.TEXT))
+        p.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
 
     def _draw_warning(self, p: QPainter, top: float, title: str, sub: str) -> None:
         p.setFont(QFont("Segoe UI", 14, QFont.Weight.DemiBold))

@@ -46,6 +46,7 @@ class GestureEngine:
         self._locked: int | None = None  # body id that owns control (person lock)
         self._candidate: int | None = None  # body whose hand may complete the wake
         self._lock_seen_t = 0.0
+        self._ignored_t = -1e9  # last person.ignored publish time
 
     def _held(self, key: str, active: bool, t: float) -> bool:
         """True once ``active`` has been true for ``gesture_hold_ms`` without a break."""
@@ -135,6 +136,9 @@ class GestureEngine:
             mine = [h for h in owned if h.owner == best]
             return HandFrame(t=frame.t, hands=mine, bodies=frame.bodies), False
         mine = [h for h in frame.hands if h.owner in (self._locked, None)]
+        if len(mine) < len(frame.hands) and (frame.t - self._ignored_t) >= 2.0:
+            self._ignored_t = frame.t
+            events.append(GestureEvent("person.ignored", frame.t, {}))
         unowned = any(h.owner is None for h in mine)
         return HandFrame(t=frame.t, hands=mine, bodies=frame.bodies), unowned
 

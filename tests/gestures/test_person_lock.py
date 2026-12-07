@@ -128,3 +128,18 @@ def test_panic_off_works_and_clears_lock() -> None:
     engine.process(frame(6, [point(0.3, 0)]))
     assert engine.modes.mode is Mode.OFF
     assert lock_events(out)[-1]["locked"] is False
+
+
+def test_dropped_foreign_hand_publishes_person_ignored_rate_limited() -> None:
+    frames = [frame(i, [point(0.3, 0)]) for i in range(5)]
+    frames += [frame(5 + i, [point(0.3, 0), point(0.8, 1)]) for i in range(10)]
+    _, ev = drive(frames)
+    assert names(ev).count("person.ignored") == 1  # 10 frames (0.33 s): one event
+    frames2 = frames + [frame(15 + i, [point(0.3, 0), point(0.8, 1)]) for i in range(60)]
+    _, ev2 = drive(frames2)
+    assert names(ev2).count("person.ignored") >= 2  # again after the rate-limit window
+
+
+def test_no_person_ignored_without_foreign_hand() -> None:
+    _, ev = drive([frame(i, [point(0.3, 0)]) for i in range(10)])
+    assert "person.ignored" not in names(ev)

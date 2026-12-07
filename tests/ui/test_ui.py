@@ -186,6 +186,28 @@ def test_sidebar_typing_switch(ui):
     assert cfg.get("voice_typing_enabled") is False
 
 
+def test_overlay_locked_badge_on_and_off(ui):
+    _, _, built = ui
+    ov = built.overlay
+    built.bridge.inject(GestureEvent("person.lock", 0.0, {"locked": True, "body": 0}))
+    assert ov.locked and not ov._content_rect(0.0).isEmpty()
+    ov.grab()
+    built.bridge.inject(GestureEvent("person.lock", 0.1, {"locked": False, "body": None}))
+    assert not ov.locked
+
+
+def test_overlay_ignored_hint_shows_once_per_session(ui):
+    _, _, built = ui
+    ov = built.overlay
+    assert ov.hint_until == 0.0
+    built.bridge.inject(GestureEvent("person.ignored", 0.0, {}))
+    assert ov.hint_until > 0.0
+    ov.grab()
+    ov.hint_until = 0.0  # hint expired
+    built.bridge.inject(GestureEvent("person.ignored", 5.0, {}))
+    assert ov.hint_until == 0.0  # not shown again
+
+
 def test_overlay_shows_and_clears_interference_banner(ui):
     _, _, built = ui
     ov = built.overlay
