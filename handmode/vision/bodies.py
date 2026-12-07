@@ -43,7 +43,7 @@ def body_from_pose(body_id: int, lms: list[tuple[float, float]]) -> Body:
     )
 
 
-def match_ids(prev: list[Body], new: list[Body]) -> list[Body]:
+def match_ids(prev: list[Body], new: list[Body], max_dist: float = 0.3) -> list[Body]:
     """Keep body ids stable between pose runs: a new body inherits the id of the nearest
     previous body (by face point). Unmatched bodies get fresh ids."""
     free = list(prev)
@@ -51,7 +51,7 @@ def match_ids(prev: list[Body], new: list[Body]) -> list[Body]:
     out: list[Body] = []
     for b in new:
         best: Body | None = None
-        best_d = 0.3
+        best_d = max_dist
         for p in free:
             if p.face is None or b.face is None:
                 continue

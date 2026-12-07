@@ -65,6 +65,8 @@ DEFAULTS: dict[str, Any] = {
     # person lock (#55): the body whose hand wakes the app owns control
     "person_lock_enabled": True,
     "lock_release_ms": 3000,
+    "person_ignored_interval_s": 2.0,  # min seconds between person.ignored events
+    "body_match_dist": 0.3,  # max face distance to keep a body id between pose runs
     # face zone (#56): hands above the shoulder line or near the face are ignored
     "face_zone_radius": 0.15,
     # swipes (WS2 snap.py, tab_swipe.py): normalized units per second

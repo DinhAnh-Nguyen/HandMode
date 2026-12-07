@@ -185,10 +185,12 @@ class Tracker:
         stall_s: float | None = None,
         pose_every_n: int = 0,
         owner_max_dist: float = 0.25,
+        body_match_dist: float = 0.3,
     ) -> None:
         self._stall_s = stall_s
         self._pose_every_n = pose_every_n
         self._owner_max_dist = owner_max_dist
+        self._body_match_dist = body_match_dist
         self._pose: PoseLandmarker | None = None
         self._bodies: list[Body] = []
         self._cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
@@ -250,7 +252,7 @@ class Tracker:
         assert self._pose is not None
         result = self._pose.detect_for_video(image, ts_ms)
         new = [body_from_pose(0, [(p.x, p.y) for p in lms[:17]]) for lms in result.pose_landmarks]
-        return match_ids(self._bodies, new)
+        return match_ids(self._bodies, new, self._body_match_dist)
 
     def _detect(self, image: mp.Image, ts_ms: int):  # noqa: ANN202 (MediaPipe result)
         self._n += 1

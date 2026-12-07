@@ -84,6 +84,13 @@ class PointerClick:
         self._history.clear()
         return events
 
+    def move(self, f: HandFeatures) -> list[GestureEvent]:
+        """Cursor only: no press, no release (hand is in the face zone)."""
+        pos = map_to_screen(f.cursor, self.cfg.get("frame_active_area", 0.7))
+        self._last_pos = pos
+        self._history.append((f.t, pos, f.palm_scale))
+        return [GestureEvent("cursor.move", f.t, {"x": pos[0], "y": pos[1]})]
+
     def update(self, f: HandFeatures) -> list[GestureEvent]:
         cfg = self.cfg
         pos = map_to_screen(f.cursor, cfg.get("frame_active_area", 0.7))

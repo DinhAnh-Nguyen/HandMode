@@ -178,3 +178,35 @@ def test_face_zone_radius_is_a_setting() -> None:
     assert "cursor.move" not in names(ev)
     _, ev = drive(frames, face_zone_radius=0.0)
     assert "cursor.move" in names(ev)
+
+
+def test_face_zone_hand_still_drives_the_cursor_but_cannot_click() -> None:
+    # awake and pointing below the shoulders, then the hand moves up to the face
+    frames = [body_frame(i, pointing_at(0.5, 0.7)) for i in range(20)]
+    pinch = replace(make_hand((0.5, 0.25), "point", pinch=0.0), owner=0)
+    frames += [body_frame(20 + i, pinch) for i in range(20)]
+    _, ev = drive(frames)
+    late = [e for e in ev if e.t >= 20 * DT]
+    assert any(e.name == "cursor.move" for e in late)
+    assert not {"click.down", "click.up"} & set(names(late))
+
+
+def test_unowned_hand_can_wake_without_claiming_a_lock() -> None:
+    hand = replace(make_hand((0.3, 0.5), "point"), owner=None)
+    engine, ev = drive([frame(i, [hand]) for i in range(8)])
+    assert engine.modes.mode is Mode.POINTER
+    assert lock_events(ev) == []
+
+
+def test_unowned_hand_is_not_dropped_while_unlocked() -> None:
+    owned = replace(make_hand((0.3, 0.5), "point"), owner=0, score=0.5)
+    stray = replace(make_hand((0.8, 0.5), "point", handedness="Left"), owner=None, score=0.9)
+    engine, _ = drive([frame(i, [owned, stray]) for i in range(3)])
+    assert len(engine._hands) == 2
+
+
+def test_person_ignored_interval_is_a_setting() -> None:
+    frames = [frame(i, [point(0.3, 0)]) for i in range(5)]
+    frames += [frame(5 + i, [point(0.3, 0), point(0.8, 1)]) for i in range(70)]
+    _, ev = drive(frames, person_ignored_interval_s=0.1)
+    assert names(ev).count("person.ignored") > 3

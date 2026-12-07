@@ -44,7 +44,6 @@ class GestureEngine:
         self._hands: dict[str, Hand] = {}
         self._hold_since: dict[str, float] = {}
         self._locked: int | None = None  # body id that owns control (person lock)
-        self._candidate: int | None = None  # body whose hand may complete the wake
         self._lock_seen_t = 0.0
         self._ignored_t = -1e9  # last person.ignored publish time
 
@@ -113,7 +112,6 @@ class GestureEngine:
         """
         on = bool(self.cfg.get("person_lock_enabled", True)) and bool(self.cfg.get("enabled", True))
         if not on:
-            self._candidate = None
             if self._locked is not None:
                 self._locked = None
                 events.append(self._lock_event(frame.t))
@@ -132,22 +130,25 @@ class GestureEngine:
         if self._locked is None:
             owned = [h for h in frame.hands if h.owner is not None]
             best = max(owned, key=lambda h: h.score).owner if owned else None
-            self._candidate = best
-            mine = [h for h in owned if h.owner == best]
+            mine = [h for h in frame.hands if h.owner is None or h.owner == best]
             return HandFrame(t=frame.t, hands=mine, bodies=frame.bodies), False
         mine = [h for h in frame.hands if h.owner in (self._locked, None)]
-        if len(mine) < len(frame.hands) and (frame.t - self._ignored_t) >= 2.0:
+        if len(mine) < len(frame.hands) and (frame.t - self._ignored_t) >= float(
+            self.cfg.get("person_ignored_interval_s", 2.0)
+        ):
             self._ignored_t = frame.t
             events.append(GestureEvent("person.ignored", frame.t, {}))
         unowned = any(h.owner is None for h in mine)
         return HandFrame(t=frame.t, hands=mine, bodies=frame.bodies), unowned
 
     def _in_face_zone(self, hand: Hand, bodies: list[Body]) -> bool:
-        """Wrist above its owner's shoulder line, or within ``face_zone_radius`` of the face."""
+        """Wrist above the shoulder line of the locked body (else the hand's owner),
+        or within ``face_zone_radius`` of the face."""
         radius = float(self.cfg.get("face_zone_radius", 0.15))
-        if radius <= 0 or hand.owner is None:
+        body_id = self._locked if self._locked is not None else hand.owner
+        if radius <= 0 or body_id is None:
             return False
-        body = next((b for b in bodies if b.id == hand.owner), None)
+        body = next((b for b in bodies if b.id == body_id), None)
         if body is None:
             return False
         wx, wy = hand.landmarks[0][0], hand.landmarks[0][1]
@@ -158,11 +159,13 @@ class GestureEngine:
             return (wx - body.face[0]) ** 2 + (wy - body.face[1]) ** 2 <= radius * radius
         return False
 
-    def _interference(self, frame: HandFrame, force: bool = False) -> tuple[bool, str]:
+    def _interference(
+        self, frame: HandFrame, unowned_while_locked: bool = False
+    ) -> tuple[bool, str]:
         """3+ hands, or 2 hands with the same label, held for ``interference_ms``."""
         n = len(frame.hands)
         reason = ""
-        if force:
+        if unowned_while_locked:
             reason = "too_many"
         elif n >= 3:
             reason = "too_many"
@@ -178,10 +181,12 @@ class GestureEngine:
 
     def process(self, frame: HandFrame) -> list[GestureEvent]:
         events: list[GestureEvent] = []
-        if frame.bodies and any(self._in_face_zone(h, frame.bodies) for h in frame.hands):
+        if self.modes.mode in (Mode.OFF, Mode.IDLE) and frame.bodies:
+            # a hand near the face cannot wake the app or claim the lock
             keep = [h for h in frame.hands if not self._in_face_zone(h, frame.bodies)]
             frame = HandFrame(t=frame.t, hands=keep, bodies=frame.bodies)
         frame, unowned = self._apply_lock(frame, events)
+        zoned = {id(h) for h in frame.hands if self._in_face_zone(h, frame.bodies)}
         blocked, reason = self._interference(frame, unowned)
         if blocked != self._interf_active:
             self._interf_active = blocked
@@ -198,17 +203,13 @@ class GestureEngine:
         enabled = bool(self.cfg.get("enabled", True))
         changed = self.modes.update(enabled, right, left, frame.t, thumb, thumb_hands)
         mode = self.modes.mode
-        if (
-            self._locked is None
-            and self._candidate is not None
-            and mode
-            not in (
-                Mode.OFF,
-                Mode.IDLE,
-            )
-        ):
-            self._locked, self._lock_seen_t = self._candidate, frame.t
-            events.append(self._lock_event(frame.t))
+        if self._locked is None and frame.bodies and mode not in (Mode.OFF, Mode.IDLE):
+            waker = self._hands.get(main) or self._hands.get(other)
+            if waker is not None and waker.owner is not None:
+                self._locked, self._lock_seen_t = waker.owner, frame.t
+                events.append(self._lock_event(frame.t))
+        main_zoned = id(self._hands[main]) in zoned if main in self._hands else False
+        any_zoned = bool(zoned)
         if changed:
             events.append(changed)
             if mode is not Mode.POINTER:
@@ -227,7 +228,13 @@ class GestureEngine:
                 events += self.punch.cancel(frame.t)  # panic must never close anything
 
         events += self.punch.tick(frame.t)
-        if mode is Mode.POINTER and right:
+        if mode is Mode.POINTER and right and main_zoned:
+            # near the face: the cursor still follows, but no action gesture fires
+            if self.pointer.pressed:
+                events += self.pointer.update(right)
+            else:
+                events += self.pointer.move(right)
+        elif mode is Mode.POINTER and right:
             events += self.punch.update(right)  # open palm cancels a pending close
             t = frame.t
             if self._held("rock_on", is_rock_on(right), t):
@@ -251,6 +258,8 @@ class GestureEngine:
             busy = pinching or self.pointer.pressed
             if not is_rock_on(right) and (not two_finger or busy):
                 events += self.pointer.update(right)
+        elif any_zoned and mode in (Mode.SCROLL, Mode.SCRUB, Mode.ZOOM):
+            pass  # action gestures are suppressed near the face
         elif mode is Mode.SCROLL and right:
             events += self.scroll.update(thumb, frame.t, hands=thumb_hands)
         elif mode is Mode.SCRUB and main in self._hands:
@@ -268,13 +277,14 @@ class GestureEngine:
         """Opt-in: one local log line per fired gesture (event, pose, key features)."""
         main = "Left" if self.cfg.get("handedness", "right") == "left" else "Right"
         raw = self._hands.get(main)
+        curl = float(self.cfg.get("thumb_index_curl", 1.0))
         if main_feats is None:
             pose = "none"
         else:
             fingers = "".join("1" if up else "0" for up in main_feats.fingers_up)
             pose = (
                 f"fingers={fingers} pinch={main_feats.pinch:.2f} "
-                f"scale={main_feats.palm_scale:.3f} thumb={thumb_pose(raw) if raw else None}"
+                f"scale={main_feats.palm_scale:.3f} thumb={thumb_pose(raw, curl) if raw else None}"
             )
         for e in events:
             if e.name in _DEBUG_SKIP:
