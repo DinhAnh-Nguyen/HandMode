@@ -82,6 +82,8 @@ DEFAULTS: dict[str, Any] = {
     "check_for_updates": True,
     # camera supervisor (core/camera_watch.py, contract v9 camera.status)
     "camera_retry_ms": 2000,  # wait between reconnect tries
+    "pose_every_n_frames": 3,  # body tracking (contract v10); 0 = off
+    "pose_owner_max_dist": 0.25,  # max hand-wrist to body-wrist distance (normalized)
     "camera_stall_ms": 3000,  # no new frame this long after the first = camera lost
     # opt-in: one line per fired gesture in %APPDATA%/HandMode/handmode.log (local only)
     "gesture_debug_log": False,
