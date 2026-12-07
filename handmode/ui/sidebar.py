@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QRect, Qt, QUrl
+from PySide6.QtCore import QRect, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication, QPainter
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -226,10 +226,11 @@ class Sidebar(QWidget):
         root.setSpacing(0)
         root.addWidget(self.handle, 0, Qt.AlignmentFlag.AlignVCenter)
         root.addWidget(panel)
-
-        self._anim = QPropertyAnimation(self, b"geometry", self)
-        self._anim.setDuration(180)
-        self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        # collapsed = panel hidden and the window shrinks to the handle. Never park the
+        # panel off-screen: Windows then only repaints the strip that was visible, so
+        # the panel stops updating after it opens (buttons look dead)
+        self.panel = panel
+        panel.hide()
 
         bridge.event.connect(self.on_event)
         bridge.config_changed.connect(lambda *_: self.refresh())
@@ -245,10 +246,10 @@ class Sidebar(QWidget):
     def _rect(self, expanded: bool) -> QRect:
         screen = QGuiApplication.primaryScreen()
         area = screen.availableGeometry() if screen else QRect(0, 0, 1920, 1080)
-        visible = HANDLE_W + (PANEL_W if expanded else 0)
-        x = area.right() - visible + 1
+        width = HANDLE_W + (PANEL_W if expanded else 0)
+        x = area.right() - width + 1
         y = area.top() + (area.height() - HEIGHT) // 2
-        return QRect(x, y, HANDLE_W + PANEL_W, HEIGHT)
+        return QRect(x, y, width, HEIGHT)
 
     def _set_typing(self, on: bool) -> None:
         self.cfg.set("keyboard_prompt_enabled", on)
@@ -265,10 +266,8 @@ class Sidebar(QWidget):
     def toggle_expanded(self) -> None:
         self.expanded = not self.expanded
         self.handle.setText(HANDLE_OPEN if self.expanded else HANDLE_CLOSED)
-        self._anim.stop()
-        self._anim.setStartValue(self.geometry())
-        self._anim.setEndValue(self._rect(self.expanded))
-        self._anim.start()
+        self.panel.setVisible(self.expanded)
+        self.setGeometry(self._rect(self.expanded))
 
     def refresh(self) -> None:
         on = bool(self.cfg.get("enabled"))
