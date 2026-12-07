@@ -620,3 +620,22 @@ def test_quick_pinch_with_movement_is_still_a_click() -> None:
     hands += [[make_hand((0.6, 0.5), "point")] for _ in range(3)]
     _, events = run(frames_of(hands))
     assert _moves_while_down(events) == []
+
+
+def test_half_closed_pinch_hand_does_not_scroll() -> None:
+    lm = list(_thumb_hand("up").landmarks)
+    wx, wy, _ = lm[0]
+    kx, ky, _ = lm[5]
+    k = 1.1  # index tip only half closed: past the knuckle distance, not curled
+    lm[8] = (wx + (kx - wx) * k, wy + (ky - wy) * k, 0.0)
+    _, events = run(frames_of([[Hand(lm, "Right", 0.95)] for _ in range(40)]))
+    assert not _scrolls(events)
+
+
+def test_pose_shown_shorter_than_hold_time_fires_nothing() -> None:
+    # two-finger swipe pose exists for only 3 frames (100 ms < gesture_hold_ms)
+    hands = [[make_hand((0.3, 0.5), "point")] for _ in range(8)]
+    hands += [[_peace(0.3 + i * 0.12)] for i in range(3)]
+    hands += [[make_hand((0.7, 0.5), "point")] for _ in range(5)]
+    _, events = run(frames_of(hands))
+    assert "tab.switch" not in names(events)

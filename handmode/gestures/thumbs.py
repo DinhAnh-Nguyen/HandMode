@@ -14,6 +14,7 @@ from handmode.core.contracts import Hand
 from handmode.vision.features import fingers_curled
 
 WRIST, THUMB_MCP, THUMB_TIP, INDEX_MCP, INDEX_TIP, PINKY_MCP = 0, 2, 4, 5, 8, 17
+INDEX_CURL = 1.0  # index tip / knuckle distance from the wrist must be below this
 THUMB_AWAY = 0.75  # thumb tip to index tip, in palm widths (a pinch is about 0.3 or less)
 MIN_THUMB_LEN = 0.45  # thumb MCP to tip, in palm widths
 AXIS_RATIO = 1.2  # how much more vertical than horizontal (or the reverse) it must be
@@ -23,7 +24,7 @@ def _d(a: tuple[float, ...], b: tuple[float, ...]) -> float:
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
 
-def thumb_pose(hand: Hand) -> str | None:
+def thumb_pose(hand: Hand, index_curl: float = INDEX_CURL) -> str | None:
     """ "up", "down", "left", "right" or None. Image coords: y grows downward."""
     lm = hand.landmarks
     width = _d(lm[INDEX_MCP], lm[PINKY_MCP]) or 1e-6
@@ -33,6 +34,8 @@ def thumb_pose(hand: Hand) -> str | None:
         return None  # thumb tucked in
     if not all(fingers_curled(hand)):
         return None
+    if _d(lm[INDEX_TIP], lm[0]) >= _d(lm[INDEX_MCP], lm[0]) * index_curl:
+        return None  # index only half closed (a loose pinch): not a thumb pose
     dx = lm[THUMB_TIP][0] - lm[THUMB_MCP][0]
     dy = lm[THUMB_TIP][1] - lm[THUMB_MCP][1]
     if abs(dy) > abs(dx) * AXIS_RATIO:
