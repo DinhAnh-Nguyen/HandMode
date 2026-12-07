@@ -213,6 +213,8 @@ class DepthProvider(Protocol):
 | `hands.interference` | `{active: bool, count: int, reason: "too_many"\|"same_side"}` on change only | gestures engine: overlay shows "Too many hands" while active |
 | `update.available` | `{version: "v0.2.0", url}` at most once per launch | core/update (packaged app only, setting `check_for_updates`): sidebar shows a download link |
 | `camera.status` | `{connected: bool}` on change only (never for `--replay`) | `__main__` camera supervisor: on `connected: false` any held mouse button is released and the overlay shows "Camera disconnected: reconnecting"; it retries every `camera_retry_ms` |
+| `person.lock` | `{locked: bool, body: int \| None}` on change only | gestures engine (person lock): overlay shows a "locked" badge while `locked` |
+| `person.ignored` | `{}` when a hand of another person is dropped while locked | gestures engine: overlay shows a short "ignoring other hand" hint (once per session) |
 
 ---
 
@@ -377,7 +379,7 @@ fist scroll, side menu with on/off and help, panic hotkey.
 - v7: added `hands.interference` `{active: bool, count: int, reason: "too_many" | "same_side"}` (published on change). Proposed by Claude B in PR #24, accepted by Claude A.
 - v8: added `update.available` `{version, url}` (startup check against the latest GitHub Release; never downloads). Requested by DinhAnh-Nguyen.
 - v9: added `camera.status` `{connected: bool}` (webcam unplugged, taken by another app or stalled mid-session; HandMode reconnects on its own). Requested by DinhAnh-Nguyen.
-- v10: `HandFrame.bodies: list[Body]` (default empty) and `Hand.owner: int | None` (default None), so the engine can lock onto one person. New `Body` dataclass (id, wrists, shoulders, face). Old recordings load unchanged. Spec #48, ticket #54.
+- v10: `HandFrame.bodies: list[Body]` (default empty) and `Hand.owner: int | None` (default None), so the engine can lock onto one person. New `Body` dataclass (id, wrists, shoulders, face). Old recordings load unchanged. Spec #48, ticket #54. Also adds events `person.lock` and `person.ignored`.
 
 ---
 
