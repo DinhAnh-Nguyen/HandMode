@@ -6,7 +6,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from handmode.core.contracts import GestureEvent, Hand, HandFeatures, HandFrame, Mode
+from handmode.core.contracts import Body, GestureEvent, Hand, HandFeatures, HandFrame, Mode
 from handmode.core.state import ModeMachine
 from handmode.gestures.pointer import PointerClick
 from handmode.gestures.punch import Punch
@@ -142,6 +142,22 @@ class GestureEngine:
         unowned = any(h.owner is None for h in mine)
         return HandFrame(t=frame.t, hands=mine, bodies=frame.bodies), unowned
 
+    def _in_face_zone(self, hand: Hand, bodies: list[Body]) -> bool:
+        """Wrist above its owner's shoulder line, or within ``face_zone_radius`` of the face."""
+        radius = float(self.cfg.get("face_zone_radius", 0.15))
+        if radius <= 0 or hand.owner is None:
+            return False
+        body = next((b for b in bodies if b.id == hand.owner), None)
+        if body is None:
+            return False
+        wx, wy = hand.landmarks[0][0], hand.landmarks[0][1]
+        shoulders = [p[1] for p in (body.shoulder_left, body.shoulder_right) if p]
+        if shoulders and wy < min(shoulders):  # image y grows downward
+            return True
+        if body.face is not None:
+            return (wx - body.face[0]) ** 2 + (wy - body.face[1]) ** 2 <= radius * radius
+        return False
+
     def _interference(self, frame: HandFrame, force: bool = False) -> tuple[bool, str]:
         """3+ hands, or 2 hands with the same label, held for ``interference_ms``."""
         n = len(frame.hands)
@@ -162,6 +178,9 @@ class GestureEngine:
 
     def process(self, frame: HandFrame) -> list[GestureEvent]:
         events: list[GestureEvent] = []
+        if frame.bodies and any(self._in_face_zone(h, frame.bodies) for h in frame.hands):
+            keep = [h for h in frame.hands if not self._in_face_zone(h, frame.bodies)]
+            frame = HandFrame(t=frame.t, hands=keep, bodies=frame.bodies)
         frame, unowned = self._apply_lock(frame, events)
         blocked, reason = self._interference(frame, unowned)
         if blocked != self._interf_active:

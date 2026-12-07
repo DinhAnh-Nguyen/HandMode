@@ -65,6 +65,8 @@ DEFAULTS: dict[str, Any] = {
     # person lock (#55): the body whose hand wakes the app owns control
     "person_lock_enabled": True,
     "lock_release_ms": 3000,
+    # face zone (#56): hands above the shoulder line or near the face are ignored
+    "face_zone_radius": 0.15,
     # swipes (WS2 snap.py, tab_swipe.py): normalized units per second
     "snap_velocity": 2.5,
     "tab_swipe_velocity": 2.5,
