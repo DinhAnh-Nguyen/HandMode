@@ -1,6 +1,6 @@
 [project]
 name = "handmode"
-version = "0.1.1"
+version = "0.1.2"
 description = "Webcam hand-gesture control for Windows"
 requires-python = ">=3.11"
 dependencies = [
