@@ -261,3 +261,29 @@ def test_sidebar_never_sits_off_screen(ui):
         assert area.left() <= g.left() and g.right() <= area.right()
         assert sb.panel.isVisibleTo(sb) == sb.expanded
         sb.toggle_expanded()
+
+
+def test_tray_menu_syncs_with_config(ui):
+    _, cfg, built = ui
+    tray = built.tray
+    labels = [a.text() for a in tray.menu.actions() if not a.isSeparator()]
+    assert labels == ["Show", "Gestures on/off", "Quit"]
+    assert tray.gestures_action.isChecked()
+    tray.gestures_action.trigger()
+    assert cfg.get("enabled") is False
+    cfg.set("enabled", True)
+    built.bridge.config_changed.emit("enabled", True)
+    assert tray.gestures_action.isChecked()
+    assert "on" in tray.icon.toolTip()
+
+
+def test_tray_left_click_and_show_open_panel(ui):
+    from PySide6.QtWidgets import QSystemTrayIcon
+
+    _, _, built = ui
+    built.sidebar.collapse()
+    built.tray._activated(QSystemTrayIcon.ActivationReason.Trigger)
+    assert built.sidebar.expanded
+    built.sidebar.collapse()
+    built.tray.show_action.trigger()
+    assert built.sidebar.expanded
