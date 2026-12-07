@@ -76,6 +76,8 @@ DEFAULTS: dict[str, Any] = {
     # mode debounce (core/state.py): stops one bad camera frame flipping the mode
     "mode_switch_ms": 100,
     "mode_enter_ms": 150,
+    "gesture_hold_ms": 150,  # a pose must persist this long before an action gesture fires
+    "thumb_index_curl": 1.0,  # thumbs scroll: index tip / knuckle distance to wrist must be below
     "hand_lost_ms": 300,
     # update check (core/update.py): packaged app only, one request per launch
     "check_for_updates": True,
