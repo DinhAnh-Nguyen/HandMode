@@ -2,7 +2,7 @@
 
 It lets the user see what the camera sees (setting ``show_hand``, on by default).
 It fades out when it would get in the way:
-- while dragging (button held longer than ``drag_hold_ms``)
+- while dragging (button held longer than ``click_max_hold_ms``)
 - while the "Closing tab..." banner is up, and in TYPING mode
 - it dims while hovering a button or link, so the target stays readable
 It is drawn at ``hand_scale`` of camera size, shrunk around the fingertip.
@@ -77,7 +77,7 @@ class GhostHand:
             return 0.0
         if mode in ("OFF", "TYPING") or closing:
             return 0.0
-        if held_s * 1000 >= float(self.cfg.get("drag_hold_ms", 300)):
+        if held_s * 1000 >= float(self.cfg.get("click_max_hold_ms", 600)):
             return 0.0  # dragging: get out of the way
         base = min(max(float(self.cfg.get("hand_opacity", 0.55)), 0.0), 1.0)
         return base * (HOVER_DIM if hovering else 1.0)
