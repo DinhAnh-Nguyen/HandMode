@@ -22,7 +22,7 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=["pynput.keyboard._win32", "pynput.mouse._win32", "handmode.ui.app"],
-    excludes=["tkinter", "matplotlib", "pytest"],
+    excludes=["tkinter", "pytest"],  # matplotlib is needed: mediapipe.tasks.python.vision imports it
 )
 pyz = PYZ(a.pure)
 exe = EXE(
