@@ -48,6 +48,8 @@ def frames(args: argparse.Namespace) -> Iterator[HandFrame]:
     tracker = Tracker(
         camera_index=int(config.get("camera_index", 0)),
         stall_s=float(config.get("camera_stall_ms", 3000)) / 1000,
+        pose_every_n=int(config.get("pose_every_n_frames", 0)),
+        owner_max_dist=float(config.get("pose_owner_max_dist", 0.25)),
     )
     try:
         yield from tracker
