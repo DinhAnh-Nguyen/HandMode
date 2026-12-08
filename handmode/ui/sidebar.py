@@ -267,6 +267,11 @@ class Sidebar(QWidget):
         self.expanded = not self.expanded
         self.handle.setText(HANDLE_OPEN if self.expanded else HANDLE_CLOSED)
         self.panel.setVisible(self.expanded)
+        # let the layout drop the hidden panel's minimum width first, or Qt keeps the
+        # window 300 px wide at the handle's x and the handle lands off-screen
+        layout = self.layout()
+        if layout is not None:
+            layout.activate()
         self.setGeometry(self._rect(self.expanded))
 
     def refresh(self) -> None:
