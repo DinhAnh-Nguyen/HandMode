@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
+
+import pytest
 
 from handmode.core.config import DEFAULTS
 from handmode.core.contracts import GestureEvent, Hand, HandFrame, Mode
@@ -52,6 +55,35 @@ def test_pointing_moves_cursor_without_delay() -> None:
     assert names(events)[:2] == ["mode.changed", "cursor.move"]  # first frame already moves
 
 
+def _pinching_hand_frames() -> list[HandFrame]:
+    """Pointing hand whose index tip dips toward the thumb while pinching (knuckle fixed)."""
+    hands: list[list[Hand]] = []
+    for i in range(20):
+        hand = make_hand((0.5, 0.5), "point")
+        lm = list(hand.landmarks)
+        if i >= 10:  # pinch: the tip moves 0.04 down and left, the knuckle (5) stays
+            x, y, z = lm[8]
+            lm[8] = (x - 0.04, y + 0.04, z)
+        hands.append([Hand(landmarks=lm, handedness=hand.handedness, score=hand.score)])
+    return frames_of(hands)
+
+
+def _cursor_xs(events: list[GestureEvent]) -> list[float]:
+    return [e.data["x"] for e in events if e.name == "cursor.move"]
+
+
+def test_knuckle_anchor_cursor_ignores_pinch_motion() -> None:
+    _, events = run(_pinching_hand_frames(), click_method="tap")
+    xs = _cursor_xs(events)
+    assert xs and max(xs) - min(xs) < 0.002
+
+
+def test_tip_anchor_cursor_follows_the_tip() -> None:
+    _, events = run(_pinching_hand_frames(), click_method="tap", cursor_anchor="tip")
+    xs = _cursor_xs(events)
+    assert max(xs) - min(xs) > 0.02
+
+
 def test_pinch_clicks_with_frozen_cursor() -> None:
     hands = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
     hands += [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(3)]
@@ -60,6 +92,29 @@ def test_pinch_clicks_with_frozen_cursor() -> None:
     n = names(events)
     assert n.count("click.down") == 1 and n.count("click.up") == 1
     assert n.index("click.down") < n.index("click.up")
+
+
+def _pinch_frames() -> list[HandFrame]:
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
+    hands += [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(3)]
+    hands += [[make_hand((0.5, 0.5), "point")] for _ in range(3)]
+    return frames_of(hands)
+
+
+def test_debug_log_writes_a_line_per_fired_gesture_when_enabled(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.INFO, logger="handmode.gesture_debug"):
+        run(_pinch_frames(), gesture_debug_log=True)
+    lines = [r.getMessage() for r in caplog.records if r.name == "handmode.gesture_debug"]
+    assert any(line.startswith("click.down") and "pinch=" in line for line in lines)
+    assert not any(line.startswith(("cursor.move", "hand.frame")) for line in lines)
+
+
+def test_debug_log_is_silent_when_disabled(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO, logger="handmode.gesture_debug"):
+        run(_pinch_frames())
+    assert not [r for r in caplog.records if r.name == "handmode.gesture_debug"]
 
 
 def test_losing_hand_mid_pinch_releases_button() -> None:
@@ -531,3 +586,56 @@ def test_one_mislabeled_frame_is_not_interference() -> None:
     hands = [[a, left] for _ in range(5)] + [[a, wrong]] + [[a, left] for _ in range(5)]
     _, events = run(frames_of(hands))
     assert not _interf(events)
+
+
+def _long_pinch(moved: bool) -> list[HandFrame]:
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
+    hands += [[make_hand((0.5, 0.5), "point", pinch=1.0)] for _ in range(24)]  # 0.8 s
+    if moved:
+        hands += [[make_hand((0.6, 0.5), "point", pinch=1.0)] for _ in range(6)]
+    hands += [[make_hand((0.6 if moved else 0.5, 0.5), "point")] for _ in range(3)]
+    return frames_of(hands)
+
+
+def _moves_while_down(events: list[GestureEvent]) -> list[GestureEvent]:
+    n = names(events)
+    down, up = n.index("click.down"), n.index("click.up")
+    return [e for e in events[down + 1 : up] if e.name == "cursor.move"]
+
+
+def test_long_pinch_without_movement_stays_a_plain_click() -> None:
+    _, events = run(_long_pinch(moved=False))
+    assert names(events).count("click.down") == 1
+    assert _moves_while_down(events) == []
+
+
+def test_long_pinch_with_movement_becomes_a_drag() -> None:
+    _, events = run(_long_pinch(moved=True))
+    assert _moves_while_down(events)
+
+
+def test_quick_pinch_with_movement_is_still_a_click() -> None:
+    hands = [[make_hand((0.5, 0.5), "point")] for _ in range(10)]
+    hands += [[make_hand((0.55 + 0.01 * i, 0.5), "point", pinch=1.0)] for i in range(6)]
+    hands += [[make_hand((0.6, 0.5), "point")] for _ in range(3)]
+    _, events = run(frames_of(hands))
+    assert _moves_while_down(events) == []
+
+
+def test_half_closed_pinch_hand_does_not_scroll() -> None:
+    lm = list(_thumb_hand("up").landmarks)
+    wx, wy, _ = lm[0]
+    kx, ky, _ = lm[5]
+    k = 1.1  # index tip only half closed: past the knuckle distance, not curled
+    lm[8] = (wx + (kx - wx) * k, wy + (ky - wy) * k, 0.0)
+    _, events = run(frames_of([[Hand(lm, "Right", 0.95)] for _ in range(40)]))
+    assert not _scrolls(events)
+
+
+def test_pose_shown_shorter_than_hold_time_fires_nothing() -> None:
+    # two-finger swipe pose exists for only 3 frames (100 ms < gesture_hold_ms)
+    hands = [[make_hand((0.3, 0.5), "point")] for _ in range(8)]
+    hands += [[_peace(0.3 + i * 0.12)] for i in range(3)]
+    hands += [[make_hand((0.7, 0.5), "point")] for _ in range(5)]
+    _, events = run(frames_of(hands))
+    assert "tab.switch" not in names(events)
