@@ -16,7 +16,7 @@ from handmode.core.contracts import GestureEvent
 
 
 class UiBridge(QObject):
-    event = Signal(object)  # GestureEvent
+    gesture = Signal(object)  # GestureEvent
     config_changed = Signal(str, object)
 
     def __init__(self, bus: EventBus, cfg: Config) -> None:
@@ -24,7 +24,7 @@ class UiBridge(QObject):
         self.bus = bus
         self.cfg = cfg
         self._unsubs: list[Callable[[], None]] = [
-            bus.subscribe("*", self.event.emit),
+            bus.subscribe("*", self.gesture.emit),
             cfg.on_change(self.config_changed.emit),
         ]
 
@@ -35,4 +35,4 @@ class UiBridge(QObject):
 
     def inject(self, event: GestureEvent) -> None:
         """For demos and tests: show an event in the UI without the bus."""
-        self.event.emit(event)
+        self.gesture.emit(event)

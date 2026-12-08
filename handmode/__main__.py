@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
+from typing import cast
 
 from handmode.actions.dispatcher import Dispatcher, default_backend, default_screen
 from handmode.core.bus import bus
@@ -123,7 +124,7 @@ def self_test() -> int:
 
         from handmode.ui.app import build_ui
 
-        app = QApplication.instance() or QApplication(sys.argv)
+        app = cast(QApplication, QApplication.instance() or QApplication(sys.argv))
         build_ui(bus, config, app)
         log.info("UI OK")
     except Exception:  # noqa: BLE001 - report and fail the smoke test
@@ -171,7 +172,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.print:
         bus.subscribe(
             "*",
-            lambda e: e.name != "hand.frame" and print(f"{e.t:9.3f}  {e.name:15} {e.data}"),
+            lambda e: (
+                None if e.name == "hand.frame" else print(f"{e.t:9.3f}  {e.name:15} {e.data}")
+            ),
         )
     bus.start()
     print(f"HandMode running. Panic hotkey: {combo}.")
@@ -194,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
             from handmode.ui.app import build_ui
             from handmode.ui.preflight_dialog import ask_retry
 
-            app = QApplication.instance() or QApplication(sys.argv)
+            app = cast(QApplication, QApplication.instance() or QApplication(sys.argv))
             if not resolve(checks, ask_retry):  # missing/busy webcam, old Windows
                 return 1
             ui = build_ui(bus, config, app)  # noqa: F841 - keep windows alive

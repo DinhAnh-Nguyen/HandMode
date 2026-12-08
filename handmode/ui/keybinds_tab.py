@@ -117,7 +117,7 @@ class KeybindsTab(QWidget):
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
-        bridge.event.connect(self.on_event)
+        bridge.gesture.connect(self.on_event)
         bridge.config_changed.connect(self._on_config)
         self.editor.hide()
         self.refresh()
@@ -138,8 +138,9 @@ class KeybindsTab(QWidget):
     def refresh(self) -> None:
         while self.rows.count():
             item = self.rows.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            w = item.widget() if item is not None else None
+            if w is not None:
+                w.deleteLater()
         gestures = self.gestures()
         if not gestures:
             empty = QLabel("No custom gestures yet. Press  + New gesture  to record one.")

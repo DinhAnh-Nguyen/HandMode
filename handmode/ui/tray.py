@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtCore import QObject, QPointF, QRectF, Qt
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
@@ -34,7 +34,7 @@ def make_icon(on: bool, size: int = 64) -> QIcon:
     p.drawLine(QPointF(32 * s, 44 * s), QPointF(32 * s, 16 * s))  # index finger
     p.setBrush(QColor("white"))
     p.setPen(Qt.PenStyle.NoPen)
-    p.drawRoundedRect(22 * s, 34 * s, 20 * s, 16 * s, 5 * s, 5 * s)  # fist
+    p.drawRoundedRect(QRectF(22 * s, 34 * s, 20 * s, 16 * s), 5 * s, 5 * s)  # fist
     p.end()
     return QIcon(pm)
 

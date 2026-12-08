@@ -111,7 +111,7 @@ def test_ghost_hand_shows_and_hides(ui, app):
     assert cfg.get("show_hand") is False
     assert ghost.target_alpha(now, "POINTER", 0.0, False, False) == 0
     ghost.alpha = 0.5
-    built.overlay.cursor = (400.0, 300.0)
+    built.overlay.cursor_pos = (400.0, 300.0)
     built.overlay.grab()  # paints without crashing
 
 

@@ -101,7 +101,7 @@ class GhostHand:
         for pts in self.hands:
             mapped = self._map(pts, w, h)
             pinned = len(self.hands) == 1 and cursor is not None and mode == "POINTER"
-            if pinned:
+            if pinned and cursor is not None:
                 dx, dy = cursor[0] - mapped[8].x(), cursor[1] - mapped[8].y()
                 mapped = [QPointF(q.x() + dx, q.y() + dy) for q in mapped]
             # shrink around the index tip (pinned) or the palm center, so the ghost

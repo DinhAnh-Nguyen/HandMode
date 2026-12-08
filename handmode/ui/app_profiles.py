@@ -161,13 +161,16 @@ class AppProfileEditor(QWidget):
     def _render(self) -> None:
         while self.rows.count():
             item = self.rows.takeAt(0)
+            if item is None:
+                break
             w = item.widget()
+            lay = item.layout()
             if w is not None:
                 w.deleteLater()
-            elif item.layout() is not None:
-                lay = item.layout()
+            elif lay is not None:
                 while lay.count():
-                    sub = lay.takeAt(0).widget()
+                    child = lay.takeAt(0)
+                    sub = child.widget() if child is not None else None
                     if sub is not None:
                         sub.deleteLater()
         for app, action in sorted(self.overrides.items()):
