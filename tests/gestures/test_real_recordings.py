@@ -60,3 +60,9 @@ def test_thumbs_scroll_with_either_hand() -> None:
 
 def test_pinch_clicks() -> None:
     assert count(replay("pinch"))["click.down"] >= 5
+
+
+def test_peace_swipe_flicked_at_face_height_switches_tabs() -> None:
+    # live failure: peace sign held near the face, flicked from the wrist
+    dirs = [e.data["direction"] for e in replay("peace_swipe_face") if e.name == "tab.switch"]
+    assert dirs.count("prev") >= 2 and dirs.count("next") >= 2

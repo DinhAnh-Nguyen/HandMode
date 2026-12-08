@@ -71,7 +71,8 @@ DEFAULTS: dict[str, Any] = {
     "face_zone_radius": 0.17,
     # swipes (WS2 snap.py, tab_swipe.py): normalized units per second
     "snap_velocity": 2.5,
-    "tab_swipe_velocity": 0.8,
+    "tab_swipe_distance": 0.12,  # fingertip travel, frame widths
+    "tab_swipe_window_ms": 300,
     # hover highlight + magnetic snap (WS3 uia/hover.py)
     "hover_highlight_enabled": True,
     "magnetic_snap_enabled": True,

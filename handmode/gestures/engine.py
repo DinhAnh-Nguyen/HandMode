@@ -18,7 +18,7 @@ from handmode.gestures.snap import SwipeSnap
 from handmode.gestures.tab_swipe import TabSwipe, is_two_finger_pose
 from handmode.gestures.thumbs import thumb_pose
 from handmode.gestures.zoom import TwoHandZoom
-from handmode.vision.features import FeatureExtractor
+from handmode.vision.features import FeatureExtractor, fingers_curled
 
 # local only (handmode.log); noisy per-frame events are not "fired gestures"
 debug_log = logging.getLogger("handmode.gesture_debug")
@@ -152,6 +152,8 @@ class GestureEngine:
             return False
         if thumb_pose(hand, float(self.cfg.get("thumb_index_curl", 1.0))) is not None:
             return False  # a clear thumbs up/down is never a scratch or a chin rest
+        if fingers_curled(hand) == (False, False, True, True):
+            return False  # nor is a peace sign (tab swipe), often held at face height
         body = next((b for b in bodies if b.id == body_id), None)
         if body is None:
             return False
