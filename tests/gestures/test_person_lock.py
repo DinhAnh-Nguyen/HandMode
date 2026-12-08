@@ -161,9 +161,10 @@ def test_nose_scratch_fires_nothing() -> None:
     assert not {"cursor.move", "person.lock"} & set(names(ev))
 
 
-def test_hand_above_shoulders_but_off_face_is_ignored() -> None:
+def test_hand_above_shoulders_but_off_face_still_works() -> None:
+    # a low webcam puts the whole working area above the shoulders (real_punch)
     _, ev = drive([body_frame(i, pointing_at(0.9, 0.15)) for i in range(40)])
-    assert "cursor.move" not in names(ev)
+    assert "cursor.move" in names(ev)
 
 
 def test_pointing_below_shoulders_still_works() -> None:

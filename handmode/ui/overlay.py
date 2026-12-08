@@ -15,6 +15,7 @@ from PySide6.QtCore import QPointF, QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
+from handmode.core.config import config
 from handmode.core.contracts import GestureEvent
 from handmode.ui import theme
 from handmode.ui.bridge import UiBridge
@@ -298,7 +299,7 @@ class Overlay(QWidget):
         p.drawRoundedRect(rect, 14, 14)
         color = QColor(theme.OK if cancelled else theme.DANGER)
         if not cancelled:
-            window = 0.3  # matches config punch_cancel_ms default; visual only
+            window = max(float(config.get("punch_cancel_ms", 500)) / 1000, 0.05)
             k = min(1.0, (now - self.closing_started) / window)
             bar = QRectF(rect.left() + 12, rect.bottom() - 10, (rect.width() - 24) * (1 - k), 4)
             p.setBrush(color)
