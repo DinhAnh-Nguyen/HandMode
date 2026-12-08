@@ -30,9 +30,12 @@ Scroll          Thumbs up / thumbs down (both thumbs = twice as fast)
 Zoom            Two open hands, move them apart or together
 Scrub           Thumb out, pointing left or right: seek a video
 Snap window     Fast open-palm swipe: like Win + arrow keys
-Switch tab      Index + middle finger up, swipe fast left or right
+Switch tab (browser tabs, not windows)
+                Index + middle finger up, swipe left or right: next / previous
+                tab inside the current app (Ctrl+Tab). Does not switch between
+                apps or windows (that is Alt+Tab)
 Punch           Push a fist quickly toward the screen: close the tab (open your
-                hand within 0.3 s to cancel)
+                hand within 0.5 s to cancel)
 Double punch    Two quick punches: close the window
 Rock on         Index and pinky up: show or hide the touch keyboard
 Typing helper   Pinch on a text box: offers the touch keyboard or voice typing
