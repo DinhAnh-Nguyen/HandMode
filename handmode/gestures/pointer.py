@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections import deque
 from typing import Any
 
+from handmode.core.config import DEFAULTS
 from handmode.core.contracts import GestureEvent, HandFeatures, Point
 
 TAP_MAX_HOLD_S = 0.8  # a tap that never pulls back still releases
@@ -107,7 +108,7 @@ class PointerClick:
         method = cfg.get("click_method", "pinch")
 
         # release ----------------------------------------------------------
-        if self._method == "pinch" and f.pinch > cfg.get("pinch_up", 0.40):
+        if self._method == "pinch" and f.pinch > cfg.get("pinch_up", DEFAULTS["pinch_up"]):
             return self._release(f.t, pos)
         if self._method == "tap":
             jump = cfg.get("tap_scale_jump", 0.12)
@@ -118,7 +119,9 @@ class PointerClick:
 
         # press --------------------------------------------------------------
         if self._method is None and not self._debounced(f.t):
-            if method in ("pinch", "both") and f.pinch < cfg.get("pinch_down", 0.25):
+            if method in ("pinch", "both") and f.pinch < cfg.get(
+                "pinch_down", DEFAULTS["pinch_down"]
+            ):
                 _, frozen, _ = self._past(f.t, cfg.get("click_freeze_ms", 120) / 1000)
                 return self._press("pinch", f.t, frozen, 0.0)
             if method in ("tap", "both"):
