@@ -39,7 +39,7 @@ class TabSwipe:
         if (
             is_two_finger_pose(f, hand)
             and abs(vx) >= abs(vy)  # horizontal swipes only
-            and abs(vx) >= self.cfg.get("tab_swipe_velocity", 2.5)
+            and abs(vx) >= self.cfg.get("tab_swipe_velocity", 0.8)
         ):
             direction = "next" if vx > 0 else "prev"
         same = direction and direction == self._last_dir

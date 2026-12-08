@@ -143,21 +143,24 @@ class GestureEngine:
         return HandFrame(t=frame.t, hands=mine, bodies=frame.bodies), unowned
 
     def _in_face_zone(self, hand: Hand, bodies: list[Body]) -> bool:
-        """Wrist above the shoulder line of the locked body (else the hand's owner),
-        or within ``face_zone_radius`` of the face."""
-        radius = float(self.cfg.get("face_zone_radius", 0.15))
+        """Any landmark within ``face_zone_radius`` of the locked body's face (else the
+        hand's owner). No shoulder-line rule: with a low webcam the whole working area
+        is above the shoulders (real_punch recording)."""
+        radius = float(self.cfg.get("face_zone_radius", 0.17))
         body_id = self._locked if self._locked is not None else hand.owner
         if radius <= 0 or body_id is None:
             return False
+        if thumb_pose(hand, float(self.cfg.get("thumb_index_curl", 1.0))) is not None:
+            return False  # a clear thumbs up/down is never a scratch or a chin rest
         body = next((b for b in bodies if b.id == body_id), None)
         if body is None:
             return False
-        wx, wy = hand.landmarks[0][0], hand.landmarks[0][1]
-        shoulders = [p[1] for p in (body.shoulder_left, body.shoulder_right) if p]
-        if shoulders and wy < min(shoulders):  # image y grows downward
-            return True
         if body.face is not None:
-            return (wx - body.face[0]) ** 2 + (wy - body.face[1]) ** 2 <= radius * radius
+            # nearest landmark, not the wrist: a hand at the chin or nose often has
+            # its wrist low in the frame, far from the face, with the fingers on it
+            fx, fy = body.face
+            r2 = radius * radius
+            return any((x - fx) ** 2 + (y - fy) ** 2 <= r2 for x, y, _z in hand.landmarks)
         return False
 
     def _interference(
@@ -230,7 +233,10 @@ class GestureEngine:
 
         events += self.punch.tick(frame.t)
         if mode is Mode.POINTER and right and main_zoned:
-            # near the face: the cursor still follows, but no action gesture fires
+            # near the face: the cursor still follows, but no action gesture fires except
+            # punch (a fist punched at the camera hides the face, and a scratch or chin
+            # rest is never a fist whose size jumps by punch_scale_jump)
+            events += self.punch.update(right)
             if self.pointer.pressed:
                 events += self.pointer.update(right)
             else:

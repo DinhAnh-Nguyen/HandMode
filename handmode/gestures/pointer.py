@@ -119,8 +119,11 @@ class PointerClick:
 
         # press --------------------------------------------------------------
         if self._method is None and not self._debounced(f.t):
-            if method in ("pinch", "both") and f.pinch < cfg.get(
-                "pinch_down", DEFAULTS["pinch_down"]
+            # a fist also brings thumb and index close (real_punch recording): not a pinch
+            if (
+                method in ("pinch", "both")
+                and not f.is_fist
+                and f.pinch < cfg.get("pinch_down", DEFAULTS["pinch_down"])
             ):
                 _, frozen, _ = self._past(f.t, cfg.get("click_freeze_ms", 120) / 1000)
                 return self._press("pinch", f.t, frozen, 0.0)

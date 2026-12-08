@@ -52,7 +52,7 @@ DEFAULTS: dict[str, Any] = {
     "double_click_px": 10,
     "panic_hotkey": "ctrl+alt+g",
     # Part 1 decisions from PR #2
-    "punch_cancel_ms": 300,
+    "punch_cancel_ms": 500,
     "punch_scale_jump": 0.25,
     "punch_window_ms": 200,
     "double_punch_ms": 600,
@@ -68,10 +68,10 @@ DEFAULTS: dict[str, Any] = {
     "person_ignored_interval_s": 2.0,  # min seconds between person.ignored events
     "body_match_dist": 0.3,  # max face distance to keep a body id between pose runs
     # face zone (#56): hands above the shoulder line or near the face are ignored
-    "face_zone_radius": 0.15,
+    "face_zone_radius": 0.17,
     # swipes (WS2 snap.py, tab_swipe.py): normalized units per second
     "snap_velocity": 2.5,
-    "tab_swipe_velocity": 2.5,
+    "tab_swipe_velocity": 0.8,
     # hover highlight + magnetic snap (WS3 uia/hover.py)
     "hover_highlight_enabled": True,
     "magnetic_snap_enabled": True,

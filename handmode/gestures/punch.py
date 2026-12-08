@@ -42,7 +42,7 @@ class Punch:
 
     def tick(self, t: float) -> list[GestureEvent]:
         """Call every frame, even with no hand, so a pending close confirms on time."""
-        if self._pending and (t - self._pending_t) * 1000 >= self.cfg.get("punch_cancel_ms", 300):
+        if self._pending and (t - self._pending_t) * 1000 >= self.cfg.get("punch_cancel_ms", 500):
             target, self._pending = self._pending, None
             self._last_close_t = t
             return [GestureEvent("close.confirm", t, {"target": target})]
