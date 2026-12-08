@@ -20,7 +20,7 @@
 | Punch | fist + palm_scale jump > 25% in < 200 ms | show 1 s "Closing tab..." countdown; open hand cancels; then `ctrl+w`. Double punch = `alt+f4` | 2 |
 | Undo close | pull fist back quickly toward body | `ctrl+shift+t` | 2 |
 | Snap window | open palm fast swipe (velocity > threshold) | `win+left/right/up/down` | 2 |
-| Switch tab | two fingers up (index + middle, others curled), fast swipe left/right (same 2-frame velocity rule as snap, own threshold `tab_swipe_velocity`, 0.5 s cooldown) | right = `ctrl+tab` (next), left = `ctrl+shift+tab` (previous). Works in browsers, editors, Explorer | 2 |
+| Switch tab | two fingers up (index + middle, others curled), swipe left/right: fingertips travel `tab_swipe_distance` (0.12 frame widths) sideways within `tab_swipe_window_ms` (300 ms), 0.5 s cooldown; also works at face height | right = `ctrl+tab` (next), left = `ctrl+shift+tab` (previous). Works in browsers, editors, Explorer | 2 |
 | Camera app (Windows Camera in front) | per-app profile for the Windows Camera app (process name to verify, likely `WindowsCamera.exe`). Proposed: **peace sign held still 0.5 s** = shutter (take photo / start-stop video), **two-finger swipe** = switch photo/video mode (instead of switching tabs). Pointer + pinch keep working for its on-screen buttons | shutter = `space` (verify); mode switch = the Camera app's own shortcut (verify, otherwise click its mode button) | 3 |
 | Text box focus | UIA focus event on Edit/Document control | bubble with two buttons: Keyboard (Windows touch keyboard) and Voice (`win+h`) | 2 |
 | Custom gestures | user-recorded pose or motion | user-chosen key combo or macro | 3 |
