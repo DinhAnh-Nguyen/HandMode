@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from handmode.core.config import DEFAULTS
 from handmode.core.contracts import GestureEvent, Hand, HandFeatures, HandFrame, Mode
 from handmode.core.state import ModeMachine
 from handmode.gestures.pointer import PointerClick
@@ -142,7 +143,7 @@ class GestureEngine:
                 events += self.tab_swipe.update(right, raw)
             # hold the cursor still during rock-on and a two-finger swipe, but never
             # block a pinch (people pinch with the middle finger up too)
-            pinching = right.pinch < self.cfg.get("pinch_up", 0.40)
+            pinching = right.pinch < self.cfg.get("pinch_up", DEFAULTS["pinch_up"])
             # a held button always gets its update, or its release frame is lost
             busy = pinching or self.pointer.pressed
             if not is_rock_on(right) and (not two_finger or busy):

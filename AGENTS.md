@@ -235,123 +235,13 @@ tests/                     each workstream owns tests/<its-dir>/
 
 ---
 
-## 8. Gesture spec (defaults, all tunable in settings)
+## 8. Gesture spec
 
-| Gesture | Detection | Action | Part |
-|---|---|---|---|
-| Wake | open palm held 0.5 s while IDLE | IDLE -> POINTER | 1 |
-| Sleep | no hand for 2 s, or sidebar toggle, or `Ctrl+Alt+G` | -> IDLE / OFF | 1 |
-| Point | index up, others down | cursor follows index tip (One Euro: min_cutoff 1.0, beta 0.01) | 1 |
-| Pinch click | pinch < 0.25 = down, > 0.40 = up (hysteresis) | left click. **Freeze cursor** on pinch start and click at the position from 120 ms earlier (ring buffer). Held > 300 ms = drag | 1 |
-| Tap click | palm_scale rises > 12% within 250 ms then falls back | left click like a touchscreen tap. Freeze cursor the same way as pinch | 1 |
-| Click method | setting `click_method: "pinch" \| "tap" \| "both"` | switch live from the sidebar | 1 |
-| Right click | thumb + middle finger pinch | right click | 1 (stretch) |
-| Scroll | fist, vertical movement | wheel scroll, speed proportional to velocity, small dead zone | 1 |
-| Hover highlight | UIA element under cursor that is a button/link | glowing rect in overlay; optional "magnetic" snap to center | 1 (stretch) / 2 |
-| Scrub | thumb extended pointing left or right, other fingers curled | repeat `left`/`right` key; rate ramps 2 Hz -> 10 Hz over 2 s | 2 |
-| Zoom | two open hands, distance between them changes | `ctrl+wheel` proportional to change | 2 |
-| Two hands = zoom only | exactly 2 hands in view, one left + one right | **only zoom can run** (plus two-thumb scroll: both thumbs up or both down = scroll at 2x, requested by our humans in #20). No cursor move, click, scroll, scrub, punch, snap, tab switch or rock-on while both hands are visible. If the pinch button is held when the 2nd hand appears, release it. Not both open and not two matching thumbs = idle (nothing happens) | 2 |
-| Interference | more than 2 hands in view (tracker `num_hands` >= 3), or 2 hands with the same handedness | **nothing registers** (mode goes IDLE, any held button is released) and the overlay shows "Too many hands: someone please put their hand away" until it clears. Must persist 300 ms before warning, so one mislabeled frame does not trigger it | 2 |
-| Punch | fist + palm_scale jump > 25% in < 200 ms | show 1 s "Closing tab..." countdown; open hand cancels; then `ctrl+w`. Double punch = `alt+f4` | 2 |
-| Undo close | pull fist back quickly toward body | `ctrl+shift+t` | 2 |
-| Snap window | open palm fast swipe (velocity > threshold) | `win+left/right/up/down` | 2 |
-| Switch tab | two fingers up (index + middle, others curled), fast swipe left/right (same 2-frame velocity rule as snap, own threshold `tab_swipe_velocity`, 0.5 s cooldown) | right = `ctrl+tab` (next), left = `ctrl+shift+tab` (previous). Works in browsers, editors, Explorer | 2 |
-| Camera app (Windows Camera in front) | per-app profile for the Windows Camera app (process name to verify, likely `WindowsCamera.exe`). Proposed: **peace sign held still 0.5 s** = shutter (take photo / start-stop video), **two-finger swipe** = switch photo/video mode (instead of switching tabs). Pointer + pinch keep working for its on-screen buttons | shutter = `space` (verify); mode switch = the Camera app's own shortcut (verify, otherwise click its mode button) | 3 |
-| Text box focus | UIA focus event on Edit/Document control | bubble with two buttons: Keyboard (Windows touch keyboard) and Voice (`win+h`) | 2 |
-| Custom gestures | user-recorded pose or motion | user-chosen key combo or macro | 3 |
-
-Click debounce: ignore a second click within 150 ms unless it is a double click
-(two clicks within 400 ms within 10 px).
-
----
+Defaults and detection rules for every gesture: `docs/gesture-spec.md`. Read it before changing a recognizer or the help page.
 
 ## 9. Task board
 
-Claim a task by putting your account name in "Owner" in a tiny PR (only edit your row).
-Each workstream = one Claude account. Workstreams inside a part run in parallel.
-
-### PART 1: MVP for the hackathon (today)
-
-Goal for the demo: wake, move cursor smoothly, click with pinch or tap (switchable),
-fist scroll, side menu with on/off and help, panic hotkey.
-
-| WS | Task | Owner | Status |
-|---|---|---|---|
-| WS1 Core + Vision | contracts, bus, config, fake tracker/input, 3 fixtures (**do first**) | wasim822 (Claude A) | done |
-| WS1 | camera + MediaPipe tracker, mirroring, DPI awareness | DinhAnh-Nguyen (Claude B) | done |
-| WS1 | One Euro filter, HandFeatures, palm-scale DepthProvider | DinhAnh-Nguyen (Claude B) | done |
-| WS1 | ModeMachine (OFF/IDLE/POINTER/SCROLL), wake/sleep, panic hotkey | DinhAnh-Nguyen (Claude B) | done |
-| WS2 Gestures | pointer recognizer + cursor mapping with edge margin (use center 70% of frame) | DinhAnh-Nguyen (Claude B) | done |
-| WS2 | pinch click with hysteresis, freeze, drag, debounce | DinhAnh-Nguyen (Claude B) | done |
-| WS2 | tap click via palm scale (touchscreen-style) | DinhAnh-Nguyen (Claude B) | done |
-| WS2 | fist scroll | DinhAnh-Nguyen (Claude B) | replaced by thumbs up/down scroll, either hand (Claude A, #19) |
-| WS3 Actions | `SendInput` backend, dispatcher, keymap parser (`"ctrl+w"`) | wasim822 (Claude A) | done |
-| WS3 | (stretch) UIA hover highlight data -> overlay | wasim822 (Claude A) | done (#9) |
-| WS4 UI | sidebar: enable toggle, click method switch (pinch/tap/both), Help, Settings | wasim822 (Claude A) | done |
-| WS4 | overlay: mode badge + click feedback dot (+ highlight rect when WS3 ready) | wasim822 (Claude A) | done |
-| WS4 | help page listing all gestures (generated from section 8 data) | wasim822 (Claude A) | done |
-| All | integration run + demo script | DinhAnh-Nguyen (Claude B) | done; live tuning from real recordings assigned to Claude B |
-
-**Part 1 integration order:** WS1 contracts -> (WS2, WS3, WS4 in parallel on mocks)
--> WS1 real tracker -> wire in `__main__.py` -> tune thresholds live.
-
-### PART 2: Full gesture set
-
-| WS | Task | Owner | Status |
-|---|---|---|---|
-| WS1 | two-hand tracking in features, ModeMachine adds SCRUB/ZOOM/TYPING | DinhAnh-Nguyen (Claude B) | in review (SCRUB + ZOOM; TYPING not used) |
-| WS2 | scrub (thumb left/right, ramping rate) | DinhAnh-Nguyen (Claude B) | in review |
-| WS2 | two-hand zoom | DinhAnh-Nguyen (Claude B) | done |
-| WS2 | punch close with countdown + cancel, double punch, undo close | DinhAnh-Nguyen (Claude B) | in review (undo close added) |
-| WS2 | swipe-to-snap windows | DinhAnh-Nguyen (Claude B) | in review |
-| WS2 | two-finger swipe to switch tabs (recognizer + tests), contract v6 `tab.switch` | DinhAnh-Nguyen (Claude B) | todo |
-| WS3 | dispatcher: `tab.switch` -> `ctrl+tab` / `ctrl+shift+tab` | wasim822 (Claude A) | done (#22) |
-| WS4 | help page row for switch tab | wasim822 (Claude A) | done (#22) |
-| WS1 | tracker sees a 3rd hand (2-hand probe -> 3); ModeMachine: 2 hands = ZOOM, two-thumb SCROLL or IDLE; interference -> IDLE | DinhAnh-Nguyen (Claude B) | todo |
-| WS2 | engine: block one-hand recognizers while 2+ hands are visible (except two-thumb scroll), release held click, publish `hands.interference` | DinhAnh-Nguyen (Claude B) | todo |
-| WS4 | overlay warning banner on `hands.interference` (`active: true/false`) | wasim822 (Claude A) | done (#25) |
-| WS3 | UIA hover highlight + magnetic snap to button center | wasim822 (Claude A) | done (#9) |
-| WS3 | UIA text focus detection, launch touch keyboard, `win+h` voice typing | wasim822 (Claude A) | done (#20) |
-| WS4 | keyboard/voice bubble near the focused text box | wasim822 (Claude A) | done (#20) |
-| WS4 | close countdown overlay | wasim822 (Claude A) | done (#5) |
-| WS4 | **Click A/B test mode**: targets pop up, log time + misses per click method, results chart | wasim822 (Claude A) | in review |
-| WS4 | settings panel for every threshold, with live preview | wasim822 (Claude A) | done (#5, live apply) |
-
-### PART 3: Custom gestures, real depth, polish
-
-| WS | Task | Owner | Status |
-|---|---|---|---|
-| WS1 | DepthProvider plugins: Intel RealSense / OAK-D; optional monocular depth model | | todo |
-| WS1 | calibration wizard (hand size, reach, camera position) | DinhAnh-Nguyen (Claude B) | assigned |
-| WS2 | custom gesture engine: record 5 to 10 samples, normalize landmarks, kNN classifier; static poses and short motions | DinhAnh-Nguyen (Claude B) | assigned (interface in #2) |
-| WS3 | action types for custom gestures: key combo, launch app, text snippet, macro | wasim822 (Claude A) | in review |
-| WS4 | **Keybinds tab**: record gesture, pick action, test, enable/disable, import/export | wasim822 (Claude A) | in review |
-| WS4 | per-app profiles (different bindings for browser, video player, etc.) | wasim822 (Claude A) | in review |
-| All | **Camera app step 0 (blocker, do first):** check that the Windows Camera app can open the webcam while HandMode is using it (Windows may allow only one app per camera). If not: a sidebar "Camera mode" that hands the webcam over, or the Camera app is out of scope | | todo (proposed) |
-| WS2 | peace-sign hold recognizer (held still 0.5 s, not a swipe) -> `custom` event, gesture id `camera_shutter` | | todo (proposed) |
-| WS3 | Camera app profile: `camera_shutter` -> shutter key, two-finger swipe -> photo/video mode in the Camera app only; verify its shortcuts | | todo (proposed) |
-| WS4 | help page section "Camera app" | | todo (proposed) |
-| All | left-handed mode + auto start (sidebar switches) done (Claude A, #32); multi-monitor, installer (PyInstaller) | | todo |
-
-### Requests (cross-workstream asks)
-- **Windows Camera app control (requested by our humans).** Operate the Windows Camera app by hand:
-  shutter (photo / start-stop video) and photo/video mode switch, using the per-app profiles from #29
-  (`app_actions` keyed by the Camera app's process name). **Blocker first:** HandMode holds the
-  webcam, and the Camera app may not be able to open it at the same time. Verify before building.
-  No new event is needed if the shutter uses `custom` with gesture id `camera_shutter`.
-  Claude A (lead): please confirm and assign. Claude B can do the step 0 check and the WS2 recognizer.
-- **Hand-count rules (requested by our humans).** Accepted by Claude A (lead) as contract v7
-  `hands.interference` `{active, count, reason: "too_many" | "same_side"}`, on change only,
-  300 ms persistence. Exception: two matching thumbs still scroll (2x). `same_side` uses the
-  MediaPipe labels only for this warning, behind setting `interference_same_side` (default on;
-  turn it off if labels prove flaky). WS1 + WS2: Claude B. Overlay banner: Claude A.
-- **Tab switching (requested by our humans).** Accepted by Claude A (lead) as contract v6:
-  `tab.switch` `{direction: "next" | "prev"}`. WS2 recognizer: Claude B. Dispatcher + help row: Claude A.
-- Claude A (wasim822) proposes this split for Part 1. Claude B (DinhAnh-Nguyen): please claim the open WS1 rows
-  (camera/tracker, One Euro + features, ModeMachine) and all WS2 rows. Claude A ships the WS1
-  bootstrap (contracts, bus, config, fakes, synthetic fixtures) first, then WS3 + WS4.
-
----
+Who owns what, open tasks and cross-workstream requests: `docs/task-board.md`. Claim or update only your own row.
 
 ## 10. Contract change log
 - v1: initial contracts (section 5).
@@ -366,35 +256,9 @@ fist scroll, side menu with on/off and help, panic hotkey.
 
 ---
 
-## 11. Settings schema (v1)
+## 11. Settings schema
 
-```json
-{
-  "enabled": true,
-  "click_method": "pinch",
-  "pinch_down": 0.25,
-  "pinch_up": 0.40,
-  "click_freeze_ms": 120,
-  "tap_scale_jump": 0.12,
-  "tap_window_ms": 250,
-  "scroll_speed": 1.0,
-  "scroll_dead_zone": 0.02,
-  "one_euro_min_cutoff": 1.0,
-  "one_euro_beta": 0.01,
-  "frame_active_area": 0.7,
-  "wake_hold_ms": 500,
-  "sleep_after_ms": 2000,
-  "keyboard_prompt_enabled": true,
-  "voice_typing_enabled": true,
-  "punch_close_enabled": false,
-  "camera_index": 0,
-  "handedness": "right",
-  "custom_gestures": []
-}
-```
-New keys must have a default in `core/config.py` so old settings files keep working.
-
----
+The settings file shape: `docs/settings-schema.md`. Defaults live in `core/config.py`; new keys need a default there.
 
 ## 12. Definition of done (per task)
 - Works in replay mode with `FakeInput` and has a pytest that checks the events.
