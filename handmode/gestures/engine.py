@@ -155,24 +155,25 @@ class GestureEngine:
         is above the shoulders (real_punch recording)."""
         radius = float(self.cfg.get("face_zone_radius", 0.17))
         body_id = self._locked if self._locked is not None else hand.owner
-        if radius <= 0 or body_id is None:
+        if radius <= 0:
             return False
         if thumb_pose(hand, float(self.cfg.get("thumb_index_curl", 1.0))) is not None:
             return False  # a clear thumbs up/down is never a scratch or a chin rest
         if fingers_curled(hand) == (False, False, True, True):
             return False  # nor is a peace sign (tab swipe), often held at face height
-        if back_facing(hand) <= float(self.cfg.get("face_zone_back_facing", 0.2)):
+        if back_facing(hand) <= float(self.cfg.get("face_zone_back_facing", 0.0)):
             return False  # palm or side toward the camera: pointing or pinching up high
-        body = next((b for b in bodies if b.id == body_id), None)
-        if body is None:
-            return False
-        if body.face is not None:
-            # nearest landmark, not the wrist: a hand at the chin or nose often has
-            # its wrist low in the frame, far from the face, with the fingers on it
-            fx, fy = body.face
-            r2 = radius * radius
-            return any((x - fx) ** 2 + (y - fy) ** 2 <= r2 for x, y, _z in hand.landmarks)
-        return False
+        # a hand on the face hides the arm from pose, so it often has no owner:
+        # then any face in view counts (real_nose_scratch, second recording)
+        faces = [b.face for b in bodies if b.face is not None]
+        if body_id is not None:
+            faces = [b.face for b in bodies if b.id == body_id and b.face is not None]
+        # nearest landmark, not the wrist: a hand at the chin or nose often has
+        # its wrist low in the frame, far from the face, with the fingers on it
+        r2 = radius * radius
+        return any(
+            (x - fx) ** 2 + (y - fy) ** 2 <= r2 for fx, fy in faces for x, y, _z in hand.landmarks
+        )
 
     def _interference(
         self, frame: HandFrame, unowned_while_locked: bool = False

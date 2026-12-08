@@ -18,7 +18,7 @@ DEFAULTS: dict[str, Any] = {
     "enabled": True,
     "click_method": "pinch",  # "pinch" | "tap" | "both"
     "cursor_anchor": "knuckle",  # "knuckle" (index MCP, steady while pinching) | "tip"
-    "pinch_down": 0.32,
+    "pinch_down": 0.4,
     "pinch_after_fist_ms": 250,  # no pinch click this soon after a fist (punch flicker)
     "pinch_up": 0.45,
     "click_freeze_ms": 120,
@@ -72,7 +72,7 @@ DEFAULTS: dict[str, Any] = {
     "face_zone_radius": 0.17,
     # ...but only when the back of the hand faces the camera (vision.features.back_facing
     # above this): pinching in front of the face shows the palm side and still works
-    "face_zone_back_facing": 0.2,
+    "face_zone_back_facing": 0.0,
     # swipes (WS2 snap.py, tab_swipe.py): normalized units per second
     "snap_velocity": 2.5,
     "tab_swipe_distance": 0.12,  # fingertip travel, frame widths

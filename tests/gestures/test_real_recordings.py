@@ -35,6 +35,17 @@ def test_nose_scratch_fires_at_most_one_click() -> None:
     assert c["click.down"] <= 1 and c["close.pending"] == 0
 
 
+def test_nose_scratch_with_unowned_hand_fires_nothing() -> None:
+    # the hand hides the arm from pose, so it has no owner; still zoned
+    c = count(replay("nose_scratch_unowned"))
+    assert c["click.down"] == 0 and c["close.pending"] == 0
+
+
+def test_pinch_in_front_of_face_clicks_every_time() -> None:
+    # 8 pinches, palm side to the camera, clicking at the top of the screen
+    assert count(replay("face_pinch"))["click.down"] == 8
+
+
 def test_punch_closes_cancels_and_double_punches_without_clicking() -> None:
     ev = replay("punch")
     c = count(ev)
