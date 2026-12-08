@@ -8,13 +8,18 @@ from handmode.vision.synth import make_hand
 from tools.record import PHASES, output_path, select_phases
 
 
-def test_all_five_phases_in_order() -> None:
+def test_all_phases_in_order() -> None:
     assert [p.name for p in select_phases(None)] == [
         "point",
         "pinch",
         "fist_scroll",
         "zoom",
         "rock_on",
+        "punch",
+        "peace_swipe",
+        "thumbs",
+        "nose_scratch",
+        "chin_rest",
     ]
 
 

@@ -6,7 +6,14 @@ your machine; nothing is sent anywhere.
 ## Setup
 
 1. Set `"gesture_debug_log": true` in `%APPDATA%/HandMode/settings.json` (default is off).
-2. Record with `python tools/record.py <name>` so each case can be replayed later.
+2. Close HandMode (it holds the camera) and light your face. From the repo root run:
+
+   ```
+   python -m tools.record --phases punch peace_swipe thumbs nose_scratch chin_rest pinch --out recordings
+   ```
+
+   Each phase counts down 3 s, then shows the prompt while recording. `q` or `Esc` stops;
+   finished phases stay saved as `recordings/real_<phase>.jsonl` (replay with `FakeTracker`).
 3. The log lines (event, mode, finger states, pinch, palm scale, thumb pose) are written to
    `%APPDATA%/HandMode/handmode.log`, logger `handmode.gesture_debug`.
 

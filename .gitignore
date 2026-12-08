@@ -9,3 +9,6 @@ dist/
 *.egg-info/
 .env
 packaging/models/
+
+# local gesture recordings (tools/record.py --out recordings)
+recordings/
