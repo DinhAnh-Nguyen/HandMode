@@ -12,14 +12,13 @@ GitHub pull requests (see [AGENTS.md](AGENTS.md) for the plan and the task split
 | Gesture | What it does |
 |---|---|
 | Index finger up, move it | Moves the cursor (the middle 70% of the camera view covers the screen) |
-| Pinch thumb + index | Left click. Hold more than 0.3 s to drag |
+| Pinch thumb + index | Left click. Hold more than 0.6 s and move to drag |
 | Tap toward the screen | Left click like a touchscreen (choose Pinch / Tap / Both in the sidebar) |
-| Thumb + middle finger | Right click |
 | Thumbs up / thumbs down, either hand (other fingers folded) | Scroll up / down while held, speeding up. Two thumbs the same way = 2x speed |
 | Two open hands, apart / together | Zoom in / out |
-| Punch at the camera | Close tab (`Ctrl+W`), punch twice to close the window. Open your hand within 0.5 s to cancel. Off by default |
+| Thumb out, pointing left / right | Scrub a video back / forward, speeding up while held |
+| Punch at the camera | Close tab (`Ctrl+W`), punch twice to close the window. Open your hand within 0.5 s to cancel. On by default (switch in the sidebar) |
 | Peace sign (index + middle up), swipe left / right | Previous / next **tab inside the current app** (browser, VS Code, Explorer: `Ctrl+Shift+Tab` / `Ctrl+Tab`). It does **not** switch between apps or windows (`Alt+Tab`) |
-| Rock on (index + pinky up) | Show / hide the touch keyboard |
 | **`Ctrl+Alt+G`** | **Panic key: turns gesture mode off, always** |
 
 The sidebar's **Gestures** button opens a page with a drawing of every gesture.

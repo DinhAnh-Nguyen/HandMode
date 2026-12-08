@@ -22,14 +22,12 @@ GESTURES
 On / off        Sidebar toggle, or Ctrl+Alt+G at any time
 Point           Index finger up, others curled: the cursor follows your fingertip
 Pinch click     Touch thumb and index tips together, then let go: left click
-Pinch drag      Hold the pinch over 0.3 s and move: drag windows, select text
+Pinch drag      Hold the pinch over 0.6 s and move: drag windows, select text
 Tap click       Push your pointing finger toward the screen and back: left click
                 (choose Pinch, Tap or Both in the sidebar)
-Right click     Touch thumb and middle finger tips
 Scroll          Thumbs up / thumbs down (both thumbs = twice as fast)
 Zoom            Two open hands, move them apart or together
 Scrub           Thumb out, pointing left or right: seek a video
-Snap window     Fast open-palm swipe: like Win + arrow keys
 Switch tab (browser tabs, not windows)
                 Index + middle finger up, swipe left or right: next / previous
                 tab inside the current app (Ctrl+Tab). Does not switch between
@@ -37,8 +35,6 @@ Switch tab (browser tabs, not windows)
 Punch           Push a fist quickly toward the screen: close the tab (open your
                 hand within 0.5 s to cancel)
 Double punch    Two quick punches: close the window
-Rock on         Index and pinky up: show or hide the touch keyboard
-Typing helper   Pinch on a text box: offers the touch keyboard or voice typing
 
 The sidebar on the right edge of the screen has Gestures (this list with
 pictures), Keybinds, Settings and Quit.
