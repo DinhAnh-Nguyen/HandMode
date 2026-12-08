@@ -17,7 +17,8 @@ jobs:
       - run: pip install -e .[dev]
       - run: ruff check .
       - run: ruff format --check .
-      - run: pytest -q
+      - run: mypy
+      - run: pytest -q --cov=handmode --cov-report=term:skip-covered
       - name: Self-test from source (MediaPipe + UI load)
         run: python -m handmode --self-test
         env:

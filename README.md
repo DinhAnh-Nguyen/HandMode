@@ -1,5 +1,7 @@
 # HandMode
 
+[![CI](https://github.com/DinhAnh-Nguyen/HandMode/actions/workflows/ci.yml/badge.svg)](https://github.com/DinhAnh-Nguyen/HandMode/actions/workflows/ci.yml)
+
 **Control your whole Windows PC with hand gestures and a normal webcam.** Point to move the
 mouse, pinch or tap to click, thumbs up or down to scroll, use two hands to zoom. Everything runs
 locally: no video is saved or sent anywhere.
@@ -95,6 +97,14 @@ apps that are open right now.
 
 A click-through overlay shows the current mode, a ring at the cursor, click ripples, the
 hover glow and the "Closing tab..." countdown.
+
+## Engineering highlights
+
+- **Real recordings as regression tests.** `tools/record.py` captures live hand landmarks to `.jsonl`; the clips replay through the gesture engine in pytest, so tuning is checked against real hands, not guesses (`tests/gestures/test_real_recordings.py`).
+- **Distance, not speed, for swipes.** Webcams here run at about 16 fps and drop blurred frames during a fast swipe, so a per-frame velocity rule missed almost every live swipe. The tab swipe now measures fingertip travel inside a time window ([`tab_swipe.py`](handmode/gestures/tab_swipe.py)).
+- **Locking onto one person.** Hand tracking alone cannot tell whose hand is whose, so MediaPipe pose tracking assigns hands to bodies and the engine ignores other people ([ADR 0002](docs/adr/0002-lock-onto-one-person-using-body-tracking.md)).
+- **Frozen, versioned contracts.** Every module talks through `core/contracts.py` and named bus events (v1 to v10, change log in `AGENTS.md`), so the OS input layer is swappable and the whole app runs with a fake camera and fake input.
+- **Checks on every PR:** ruff, mypy, pytest (about 270 tests, 83% coverage) and a headless self-test on Windows CI; tagged releases build and publish `HandMode.exe` automatically.
 
 ## How it works
 

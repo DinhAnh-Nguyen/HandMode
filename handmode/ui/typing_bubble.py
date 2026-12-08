@@ -73,7 +73,7 @@ class TypingBubble(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(frame)
 
-        bridge.event.connect(self.on_event)
+        bridge.gesture.connect(self.on_event)
 
     def _send(self, name: str) -> None:
         self.bus.publish(GestureEvent(name, time.monotonic(), {}))

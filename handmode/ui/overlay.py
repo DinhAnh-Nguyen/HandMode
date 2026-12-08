@@ -52,7 +52,7 @@ class Overlay(QWidget):
 
         self.mode = "OFF"
         self.badge_until = 0.0
-        self.cursor: tuple[float, float] | None = None
+        self.cursor_pos: tuple[float, float] | None = None
         self.cursor_seen = 0.0
         self.pressed = False
         self.pressed_at = 0.0
@@ -69,7 +69,7 @@ class Overlay(QWidget):
         self.hint_until = 0.0  # "ignoring other hand" hint, shown once per session
         self._hint_shown = False
 
-        bridge.event.connect(self.on_event)
+        bridge.gesture.connect(self.on_event)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
         self._timer.start(16)
@@ -87,14 +87,14 @@ class Overlay(QWidget):
             self.mode = str(e.data.get("new", self.mode)).split(".")[-1]
             self.badge_until = now + BADGE_MS / 1000
         elif name == "cursor.move":
-            self.cursor = self._px(e.data)
+            self.cursor_pos = self._px(e.data)
             self.cursor_seen = now
         elif name in ("click.down", "click.right"):
             p = self._px(e.data)
             if p:
                 color = theme.ACCENT if name == "click.down" else "#f59e0b"
                 self.ripples.append(Ripple(p[0], p[1], now, color))
-                self.cursor, self.cursor_seen = p, now
+                self.cursor_pos, self.cursor_seen = p, now
             self.pressed = name == "click.down"
             if self.pressed:
                 self.pressed_at = now
@@ -146,8 +146,8 @@ class Overlay(QWidget):
             self.closing = None
         if self.closing and not self.closing.get("cancelled") and now - self.closing_started > 2.0:
             self.closing = None  # safety: never leave the banner stuck
-        if self.cursor and now - self.cursor_seen > 0.5:
-            self.cursor = None
+        if self.cursor_pos and now - self.cursor_seen > 0.5:
+            self.cursor_pos = None
         dirty = self._content_rect(now)
         region = dirty.united(self._last_dirty)
         if not region.isEmpty():
@@ -158,11 +158,11 @@ class Overlay(QWidget):
         """Everything currently drawn, so we repaint just that (plus what was there)."""
         w, h = self.width(), self.height()
         r = QRect()
-        if self.cursor is not None:
-            r = r.united(QRect(int(self.cursor[0]) - 24, int(self.cursor[1]) - 24, 48, 48))
+        if self.cursor_pos is not None:
+            r = r.united(QRect(int(self.cursor_pos[0]) - 24, int(self.cursor_pos[1]) - 24, 48, 48))
         for rp in self.ripples:
             r = r.united(QRect(int(rp.x) - 44, int(rp.y) - 44, 88, 88))
-        r = r.united(self.ghost.bounds(w, h, self.mode, self.cursor))
+        r = r.united(self.ghost.bounds(w, h, self.mode, self.cursor_pos))
         if self.hover_rect is not None:
             r = r.united(self.hover_rect.toAlignedRect().adjusted(-10, -10, 10, 10))
         if now < self.badge_until:
@@ -197,9 +197,9 @@ class Overlay(QWidget):
             rad = 8 + 30 * k
             p.drawEllipse(QPointF(r.x, r.y), rad, rad)
 
-        self.ghost.paint(p, self.width(), self.height(), self.mode, self.cursor, self.pressed)
+        self.ghost.paint(p, self.width(), self.height(), self.mode, self.cursor_pos, self.pressed)
 
-        if self.cursor is not None and self.mode not in ("OFF",):
+        if self.cursor_pos is not None and self.mode not in ("OFF",):
             c = QColor(theme.MODE_COLORS.get(self.mode, theme.ACCENT))
             c.setAlpha(220)
             p.setPen(QPen(c, 2))
@@ -207,7 +207,7 @@ class Overlay(QWidget):
             fill.setAlpha(120 if self.pressed else 30)
             p.setBrush(fill)
             rad = 9 if self.pressed else 14
-            p.drawEllipse(QPointF(*self.cursor), rad, rad)
+            p.drawEllipse(QPointF(*self.cursor_pos), rad, rad)
 
         if now < self.badge_until:
             self._draw_badge(p, self.mode)

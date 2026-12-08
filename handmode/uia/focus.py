@@ -53,7 +53,7 @@ def uia_probe(ignore_own_process: bool = True) -> Probe:
             is_text = c.ControlTypeName in TEXT_TYPES
             if is_text:
                 try:
-                    vp = c.GetValuePattern()
+                    vp = c.GetValuePattern()  # type: ignore[attr-defined]
                     if vp is not None and vp.IsReadOnly:
                         is_text = False
                 except Exception:  # no ValuePattern: assume editable

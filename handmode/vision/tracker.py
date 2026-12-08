@@ -196,7 +196,8 @@ class Tracker:
         self._cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
         self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
         self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
-        self._cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+        mjpg = cv2.VideoWriter_fourcc(*"MJPG")  # type: ignore[attr-defined]
+        self._cap.set(cv2.CAP_PROP_FOURCC, mjpg)
         self._cap.set(cv2.CAP_PROP_FPS, 30)
         if not self._cap.isOpened():
             self._cap.release()
@@ -210,7 +211,8 @@ class Tracker:
         self._n = 0
         self._t0 = time.monotonic()
         self._last_ms = -1
-        self.last_image = None  # newest mirrored BGR frame, for tools/debug_view.py
+        # newest mirrored BGR frame, for tools/debug_view.py
+        self.last_image: np.ndarray | None = None
         self._seq = 0
         self._reader = CameraReader(self._cap)
         if pose_every_n > 0:

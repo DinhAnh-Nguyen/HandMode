@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QRect, Qt, QUrl
+from PySide6.QtCore import QRect, QRectF, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication, QPainter
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -61,7 +61,7 @@ class Switch(QPushButton):
         on = self.isChecked()
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(theme.ACCENT if on else "#3a3f4b"))
-        p.drawRoundedRect(x, y, w, h, h / 2, h / 2)
+        p.drawRoundedRect(QRectF(x, y, w, h), h / 2, h / 2)
         p.setBrush(QColor("white"))
         knob = x + (w - h + 3) if on else x + 3
         p.drawEllipse(int(knob), int(y + 3), h - 6, h - 6)
@@ -232,7 +232,7 @@ class Sidebar(QWidget):
         self.panel = panel
         panel.hide()
 
-        bridge.event.connect(self.on_event)
+        bridge.gesture.connect(self.on_event)
         bridge.config_changed.connect(lambda *_: self.refresh())
         self.refresh()
         self.setGeometry(self._rect(False))
