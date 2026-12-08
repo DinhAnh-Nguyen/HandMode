@@ -46,6 +46,7 @@ PHASES = (
     Phase("thumbs", "Thumbs up then down: right hand, then left hand", 12.0),
     Phase("nose_scratch", "Scratch your nose a few times", 8.0),
     Phase("chin_rest", "Rest your chin on your hand, then move it", 8.0),
+    Phase("face_pinch", "Hand in front of your face: pinch 5 times", 8.0),
 )
 
 

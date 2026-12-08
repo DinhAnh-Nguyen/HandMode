@@ -20,6 +20,7 @@ def test_all_phases_in_order() -> None:
         "thumbs",
         "nose_scratch",
         "chin_rest",
+        "face_pinch",
     ]
 
 

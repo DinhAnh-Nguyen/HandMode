@@ -19,6 +19,7 @@ DEFAULTS: dict[str, Any] = {
     "click_method": "pinch",  # "pinch" | "tap" | "both"
     "cursor_anchor": "knuckle",  # "knuckle" (index MCP, steady while pinching) | "tip"
     "pinch_down": 0.32,
+    "pinch_after_fist_ms": 250,  # no pinch click this soon after a fist (punch flicker)
     "pinch_up": 0.45,
     "click_freeze_ms": 120,
     "pinch_steady_from": 0.7,
@@ -69,9 +70,13 @@ DEFAULTS: dict[str, Any] = {
     "body_match_dist": 0.3,  # max face distance to keep a body id between pose runs
     # face zone (#56): hands above the shoulder line or near the face are ignored
     "face_zone_radius": 0.17,
+    # ...but only when the back of the hand faces the camera (vision.features.back_facing
+    # above this): pinching in front of the face shows the palm side and still works
+    "face_zone_back_facing": 0.2,
     # swipes (WS2 snap.py, tab_swipe.py): normalized units per second
     "snap_velocity": 2.5,
     "tab_swipe_distance": 0.12,  # fingertip travel, frame widths
+    "tab_swipe_grace_ms": 120,  # a peace sign lost this briefly (blur) keeps its hold
     "tab_swipe_window_ms": 300,
     # hover highlight + magnetic snap (WS3 uia/hover.py)
     "hover_highlight_enabled": True,

@@ -34,6 +34,21 @@ def fingers_up(hand: Hand) -> tuple[bool, bool, bool, bool, bool]:
     return (thumb, others[0], others[1], others[2], others[3])
 
 
+def back_facing(hand: Hand) -> float:
+    """How much the back of the hand faces the camera, -1..1 (positive = back,
+    negative = palm or side on). Sign of the wrist/index-knuckle/pinky-knuckle
+    triangle, flipped for the other hand. A hand on the face (nose scratch, chin
+    rest) scores about +0.6 to +0.85; pointing and pinching score about -0.5."""
+    lm = hand.landmarks
+    w, i, p = lm[WRIST], lm[INDEX_MCP], lm[PINKY_MCP]
+    ax, ay, bx, by = i[0] - w[0], i[1] - w[1], p[0] - w[0], p[1] - w[1]
+    norm = math.hypot(ax, ay) * math.hypot(bx, by)
+    if norm == 0:
+        return 0.0
+    v = (ax * by - ay * bx) / norm
+    return v if hand.handedness == "Right" else -v
+
+
 def fingers_curled(hand: Hand) -> tuple[bool, bool, bool, bool]:
     """Index..pinky folded into the palm (tip pulled back to about the knuckle)."""
     lm = hand.landmarks
