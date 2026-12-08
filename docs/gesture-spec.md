@@ -26,6 +26,12 @@
 | Custom gestures | user-recorded pose or motion | user-chosen key combo or macro | 3 |
 
 Click debounce: ignore a second click within 150 ms unless it is a double click
-(two clicks within 400 ms within 10 px).
+(two clicks within 400 ms within 10 px). No pinch click within `pinch_after_fist_ms`
+(250 ms) of a fist: a fist flickers open for a frame mid-punch.
+
+Face zone: a hand within `face_zone_radius` (0.17) of the face with the back of the hand
+toward the camera (`face_zone_back_facing` 0.2) only moves the cursor, so a nose scratch or
+chin rest fires nothing. Pinching in front of the face shows the palm side and still clicks,
+so buttons at the top of the screen work. Thumbs and the peace sign are always allowed.
 
 ---

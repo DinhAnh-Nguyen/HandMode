@@ -40,6 +40,7 @@ class PointerClick:
         self._frozen: Point | None = None
         self._last_pos: Point | None = None  # last cursor we sent (for steadying)
         self._last_up_t = -1e9
+        self._last_fist_t = -1e9
 
     # helpers -----------------------------------------------------------
     def _event(self, name: str, t: float, pos: Point) -> GestureEvent:
@@ -106,6 +107,8 @@ class PointerClick:
         self._last_pos = pos
         self._history.append((f.t, pos, f.palm_scale))
         method = cfg.get("click_method", "pinch")
+        if f.is_fist:
+            self._last_fist_t = f.t
 
         # release ----------------------------------------------------------
         if self._method == "pinch" and f.pinch > cfg.get("pinch_up", DEFAULTS["pinch_up"]):
@@ -119,10 +122,13 @@ class PointerClick:
 
         # press --------------------------------------------------------------
         if self._method is None and not self._debounced(f.t):
-            # a fist also brings thumb and index close (real_punch recording): not a pinch
+            # a fist also brings thumb and index close (real_punch recording): not a
+            # pinch, nor is a fist flickering open for a frame mid-punch
+            after_fist = (f.t - self._last_fist_t) * 1000 < cfg.get("pinch_after_fist_ms", 250)
             if (
                 method in ("pinch", "both")
                 and not f.is_fist
+                and not after_fist
                 and f.pinch < cfg.get("pinch_down", DEFAULTS["pinch_down"])
             ):
                 _, frozen, _ = self._past(f.t, cfg.get("click_freeze_ms", 120) / 1000)

@@ -18,7 +18,7 @@ from handmode.gestures.snap import SwipeSnap
 from handmode.gestures.tab_swipe import TabSwipe, is_two_finger_pose
 from handmode.gestures.thumbs import thumb_pose
 from handmode.gestures.zoom import TwoHandZoom
-from handmode.vision.features import FeatureExtractor, fingers_curled
+from handmode.vision.features import FeatureExtractor, back_facing, fingers_curled
 
 # local only (handmode.log); noisy per-frame events are not "fired gestures"
 debug_log = logging.getLogger("handmode.gesture_debug")
@@ -44,15 +44,20 @@ class GestureEngine:
         self._interf_active = False
         self._hands: dict[str, Hand] = {}
         self._hold_since: dict[str, float] = {}
+        self._hold_lost: dict[str, float] = {}  # key -> when the pose was first lost
         self._locked: int | None = None  # body id that owns control (person lock)
         self._lock_seen_t = 0.0
         self._ignored_t = -1e9  # last person.ignored publish time
 
-    def _held(self, key: str, active: bool, t: float) -> bool:
-        """True once ``active`` has been true for ``gesture_hold_ms`` without a break."""
+    def _held(self, key: str, active: bool, t: float, grace_ms: float = 0.0) -> bool:
+        """True once ``active`` has been true for ``gesture_hold_ms`` without a break.
+        A break shorter than ``grace_ms`` (one blurred frame) keeps the hold going."""
         if not active:
-            self._hold_since.pop(key, None)
+            lost = self._hold_lost.setdefault(key, t)
+            if (t - lost) * 1000 >= grace_ms:
+                self._hold_since.pop(key, None)
             return False
+        self._hold_lost.pop(key, None)
         since = self._hold_since.setdefault(key, t)
         return (t - since) * 1000 >= self.cfg.get("gesture_hold_ms", 150)
 
@@ -144,7 +149,9 @@ class GestureEngine:
 
     def _in_face_zone(self, hand: Hand, bodies: list[Body]) -> bool:
         """Any landmark within ``face_zone_radius`` of the locked body's face (else the
-        hand's owner). No shoulder-line rule: with a low webcam the whole working area
+        hand's owner), with the back of the hand toward the camera (a hand touching
+        the face shows its back; pointing at the top of the screen does not).
+        No shoulder-line rule: with a low webcam the whole working area
         is above the shoulders (real_punch recording)."""
         radius = float(self.cfg.get("face_zone_radius", 0.17))
         body_id = self._locked if self._locked is not None else hand.owner
@@ -154,6 +161,8 @@ class GestureEngine:
             return False  # a clear thumbs up/down is never a scratch or a chin rest
         if fingers_curled(hand) == (False, False, True, True):
             return False  # nor is a peace sign (tab swipe), often held at face height
+        if back_facing(hand) <= float(self.cfg.get("face_zone_back_facing", 0.2)):
+            return False  # palm or side toward the camera: pointing or pinching up high
         body = next((b for b in bodies if b.id == body_id), None)
         if body is None:
             return False
@@ -256,7 +265,8 @@ class GestureEngine:
                 self.snap.reset()
             raw = self._hands.get(main)
             two_finger = raw is not None and is_two_finger_pose(right, raw)
-            if raw is not None and self._held("two_finger", two_finger, t):
+            grace = float(self.cfg.get("tab_swipe_grace_ms", 120))
+            if raw is not None and self._held("two_finger", two_finger, t, grace):
                 events += self.tab_swipe.update(right, raw)
             else:
                 self.tab_swipe.reset()

@@ -9,7 +9,7 @@ your machine; nothing is sent anywhere.
 2. Close HandMode (it holds the camera) and light your face. From the repo root run:
 
    ```
-   python -m tools.record --phases punch peace_swipe thumbs nose_scratch chin_rest pinch --out recordings
+   python -m tools.record --phases punch peace_swipe thumbs nose_scratch chin_rest face_pinch pinch --out recordings
    ```
 
    Each phase counts down 3 s, then shows the prompt while recording. `q` or `Esc` stops;
@@ -25,6 +25,7 @@ your machine; nothing is sent anywhere.
 - [ ] Peace sign swipe left and right (tab switch)
 - [ ] Nose scratch (must not fire anything)
 - [ ] Chin rest (must not fire anything)
+- [ ] Pinch with the hand in front of your face, palm side to the camera (must click)
 - [ ] Second person walking in and out of view (interference warning, nothing fires)
 
 ## After recording

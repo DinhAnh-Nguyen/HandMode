@@ -154,9 +154,20 @@ def pointing_at(x: float, y: float) -> Hand:
     return replace(make_hand((x, y), "point"), owner=0)
 
 
+def back_of_hand(hand: Hand) -> Hand:
+    """Mirror the synthetic hand so its back faces the camera, like a hand touching
+    the face (the synthetic hand shows its palm side)."""
+    cx = hand.landmarks[0][0]
+    return replace(hand, landmarks=[(2 * cx - x, y, z) for x, y, z in hand.landmarks])
+
+
+def touching_face(x: float, y: float) -> Hand:
+    return back_of_hand(pointing_at(x, y))
+
+
 def test_nose_scratch_fires_nothing() -> None:
     # hand near the face (above the shoulder line): wake and cursor never happen
-    engine, ev = drive([body_frame(i, pointing_at(0.5, 0.25)) for i in range(40)])
+    engine, ev = drive([body_frame(i, touching_face(0.5, 0.25)) for i in range(40)])
     assert engine.modes.mode is Mode.IDLE
     assert not {"cursor.move", "person.lock"} & set(names(ev))
 
@@ -174,7 +185,7 @@ def test_pointing_below_shoulders_still_works() -> None:
 
 
 def test_face_zone_radius_is_a_setting() -> None:
-    frames = [body_frame(i, pointing_at(0.5, 0.7), face=(0.5, 0.6)) for i in range(40)]
+    frames = [body_frame(i, touching_face(0.5, 0.7), face=(0.5, 0.6)) for i in range(40)]
     _, ev = drive(frames)
     assert "cursor.move" not in names(ev)
     _, ev = drive(frames, face_zone_radius=0.0)
@@ -184,12 +195,31 @@ def test_face_zone_radius_is_a_setting() -> None:
 def test_face_zone_hand_still_drives_the_cursor_but_cannot_click() -> None:
     # awake and pointing below the shoulders, then the hand moves up to the face
     frames = [body_frame(i, pointing_at(0.5, 0.7)) for i in range(20)]
-    pinch = replace(make_hand((0.5, 0.25), "point", pinch=0.0), owner=0)
+    pinch = back_of_hand(replace(make_hand((0.5, 0.25), "point", pinch=1.0), owner=0))
     frames += [body_frame(20 + i, pinch) for i in range(20)]
     _, ev = drive(frames)
     late = [e for e in ev if e.t >= 20 * DT]
     assert any(e.name == "cursor.move" for e in late)
     assert not {"click.down", "click.up"} & set(names(late))
+
+
+def pinch_in_front_of_face() -> list[HandFrame]:
+    # awake below the shoulders, then point and pinch with the hand over the face
+    # (clicking a button at the top of the screen), palm side toward the camera
+    open_ = pointing_at(0.5, 0.25)
+    pinched = replace(make_hand((0.5, 0.25), "point", pinch=1.0), owner=0)
+    hands = [pointing_at(0.5, 0.7)] * 20 + [open_] * 10 + [pinched] * 10 + [open_] * 10
+    return [body_frame(i, h) for i, h in enumerate(hands)]
+
+
+def test_pinch_in_front_of_face_with_palm_showing_clicks() -> None:
+    _, ev = drive(pinch_in_front_of_face())
+    assert "click.down" in names(ev)
+
+
+def test_face_zone_back_facing_is_a_setting() -> None:
+    _, ev = drive(pinch_in_front_of_face(), face_zone_back_facing=-1.0)
+    assert "click.down" not in names(ev)
 
 
 def test_unowned_hand_can_wake_without_claiming_a_lock() -> None:
