@@ -41,14 +41,14 @@ GESTURES: list[GestureInfo] = [
     GestureInfo(
         "Pinch click",
         "Touch thumb and index tips together, then let go",
-        "Left click where you are pointing",
+        "Left click where you are pointing (a click unless you hold 0.6 s and move)",
         1,
         pose="pinch",
         motion="release",
     ),
     GestureInfo(
         "Pinch drag",
-        "Hold the pinch for more than 0.3 s and move",
+        "Hold the pinch for more than 0.6 s, then move",
         "Click and drag (move windows, select text)",
         1,
         pose="pinch",
@@ -78,7 +78,7 @@ GESTURES: list[GestureInfo] = [
     ),
     GestureInfo(
         "Scroll",
-        "Thumbs up to scroll up, thumbs down to scroll down (either hand, fingers folded)",
+        "Thumbs up to scroll up, thumbs down to scroll down (either hand, index curled)",
         "Scrolls while held and speeds up. Both thumbs the same way = twice as fast",
         1,
         pose="thumbs_up",

@@ -7,7 +7,7 @@ Indices: 0 wrist, 1-4 thumb, 5-8 index, 9-12 middle, 13-16 ring, 17-20 pinky.
 
 from __future__ import annotations
 
-from handmode.core.contracts import Hand, HandFrame, Point3
+from handmode.core.contracts import Body, Hand, HandFrame, Point3
 
 # Base MCP positions relative to the wrist, in "palm units" (wrist to middle MCP = 1).
 _MCP = {
@@ -83,5 +83,5 @@ def make_hand(
     )
 
 
-def frame(t: float, *hands: Hand) -> HandFrame:
-    return HandFrame(t=t, hands=list(hands))
+def frame(t: float, *hands: Hand, bodies: list[Body] | None = None) -> HandFrame:
+    return HandFrame(t=t, hands=list(hands), bodies=list(bodies or []))

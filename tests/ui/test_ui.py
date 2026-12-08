@@ -103,7 +103,7 @@ def test_ghost_hand_shows_and_hides(ui, app):
     full = ghost.target_alpha(now, "POINTER", 0.0, False, False)
     assert full == pytest.approx(cfg.get("hand_opacity"))
     assert ghost.target_alpha(now, "POINTER", 0.0, False, True) < full  # hover dims
-    assert ghost.target_alpha(now, "POINTER", 0.5, False, False) == 0  # dragging hides
+    assert ghost.target_alpha(now, "POINTER", 0.7, False, False) == 0  # dragging hides
     assert ghost.target_alpha(now, "POINTER", 0.1, False, False) == full  # quick click stays
     assert ghost.target_alpha(now, "POINTER", 0.0, True, False) == 0  # closing banner hides
     assert ghost.target_alpha(now + 1.0, "POINTER", 0.0, False, False) == 0  # hand gone
@@ -184,6 +184,28 @@ def test_sidebar_typing_switch(ui):
     built.sidebar.typing_box.click()
     assert cfg.get("keyboard_prompt_enabled") is False
     assert cfg.get("voice_typing_enabled") is False
+
+
+def test_overlay_locked_badge_on_and_off(ui):
+    _, _, built = ui
+    ov = built.overlay
+    built.bridge.inject(GestureEvent("person.lock", 0.0, {"locked": True, "body": 0}))
+    assert ov.locked and not ov._content_rect(0.0).isEmpty()
+    ov.grab()
+    built.bridge.inject(GestureEvent("person.lock", 0.1, {"locked": False, "body": None}))
+    assert not ov.locked
+
+
+def test_overlay_ignored_hint_shows_once_per_session(ui):
+    _, _, built = ui
+    ov = built.overlay
+    assert ov.hint_until == 0.0
+    built.bridge.inject(GestureEvent("person.ignored", 0.0, {}))
+    assert ov.hint_until > 0.0
+    ov.grab()
+    ov.hint_until = 0.0  # hint expired
+    built.bridge.inject(GestureEvent("person.ignored", 5.0, {}))
+    assert ov.hint_until == 0.0  # not shown again
 
 
 def test_overlay_shows_and_clears_interference_banner(ui):

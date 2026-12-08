@@ -17,6 +17,7 @@ from typing import Any
 DEFAULTS: dict[str, Any] = {
     "enabled": True,
     "click_method": "pinch",  # "pinch" | "tap" | "both"
+    "cursor_anchor": "knuckle",  # "knuckle" (index MCP, steady while pinching) | "tip"
     "pinch_down": 0.32,
     "pinch_up": 0.45,
     "click_freeze_ms": 120,
@@ -44,7 +45,8 @@ DEFAULTS: dict[str, Any] = {
     "custom_gestures": [],
     "click_test_results": [],  # click A/B test rounds (ui/click_test.py)
     # added by bootstrap (not in v1 schema, safe defaults)
-    "drag_hold_ms": 300,
+    "click_max_hold_ms": 600,
+    "drag_move_threshold": 0.02,
     "click_debounce_ms": 150,
     "double_click_ms": 400,
     "double_click_px": 10,
@@ -60,6 +62,13 @@ DEFAULTS: dict[str, Any] = {
     # hand-count rules (contract v7 hands.interference)
     "interference_ms": 300,
     "interference_same_side": True,
+    # person lock (#55): the body whose hand wakes the app owns control
+    "person_lock_enabled": True,
+    "lock_release_ms": 3000,
+    "person_ignored_interval_s": 2.0,  # min seconds between person.ignored events
+    "body_match_dist": 0.3,  # max face distance to keep a body id between pose runs
+    # face zone (#56): hands above the shoulder line or near the face are ignored
+    "face_zone_radius": 0.15,
     # swipes (WS2 snap.py, tab_swipe.py): normalized units per second
     "snap_velocity": 2.5,
     "tab_swipe_velocity": 2.5,
@@ -74,12 +83,18 @@ DEFAULTS: dict[str, Any] = {
     # mode debounce (core/state.py): stops one bad camera frame flipping the mode
     "mode_switch_ms": 100,
     "mode_enter_ms": 150,
+    "gesture_hold_ms": 150,  # a pose must persist this long before an action gesture fires
+    "thumb_index_curl": 1.0,  # thumbs scroll: index tip / knuckle distance to wrist must be below
     "hand_lost_ms": 300,
     # update check (core/update.py): packaged app only, one request per launch
     "check_for_updates": True,
     # camera supervisor (core/camera_watch.py, contract v9 camera.status)
     "camera_retry_ms": 2000,  # wait between reconnect tries
+    "pose_every_n_frames": 3,  # body tracking (contract v10); 0 = off
+    "pose_owner_max_dist": 0.25,  # max hand-wrist to body-wrist distance (normalized)
     "camera_stall_ms": 3000,  # no new frame this long after the first = camera lost
+    # opt-in: one line per fired gesture in %APPDATA%/HandMode/handmode.log (local only)
+    "gesture_debug_log": False,
 }
 
 

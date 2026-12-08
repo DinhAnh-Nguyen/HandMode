@@ -16,16 +16,49 @@ import cv2
 import mediapipe as mp
 import numpy as np
 from mediapipe.tasks.python import BaseOptions
-from mediapipe.tasks.python.vision import HandLandmarker, HandLandmarkerOptions, RunningMode
+from mediapipe.tasks.python.vision import (
+    HandLandmarker,
+    HandLandmarkerOptions,
+    PoseLandmarker,
+    PoseLandmarkerOptions,
+    RunningMode,
+)
 
-from handmode.core.contracts import Hand, HandFrame
+from handmode.core.contracts import Body, Hand, HandFrame
 from handmode.core.frozen import bundled_model
+from handmode.vision.bodies import assign_owners, body_from_pose, match_ids
 
 MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/"
     "hand_landmarker/float16/latest/hand_landmarker.task"
 )
 MODEL_PATH = Path.home() / ".cache" / "handmode" / "hand_landmarker.task"
+POSE_MODEL_URL = (
+    "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
+    "pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"
+)
+POSE_MODEL_PATH = Path.home() / ".cache" / "handmode" / "pose_landmarker_lite.task"
+MAX_BODIES = 3
+
+
+def ensure_pose_model(path: Path = POSE_MODEL_PATH) -> Path:
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".part")
+        urllib.request.urlretrieve(POSE_MODEL_URL, tmp)
+        tmp.replace(path)
+    return path
+
+
+def create_pose_landmarker() -> PoseLandmarker:
+    """Multi-person body tracker (contract v10). Raises if the model cannot be loaded."""
+    return PoseLandmarker.create_from_options(
+        PoseLandmarkerOptions(
+            base_options=BaseOptions(model_asset_path=str(ensure_pose_model())),
+            running_mode=RunningMode.VIDEO,
+            num_poses=MAX_BODIES,
+        )
+    )
 
 
 def ensure_model(path: Path = MODEL_PATH) -> Path:
@@ -150,8 +183,16 @@ class Tracker:
         height: int = 480,
         max_hands: int = 3,
         stall_s: float | None = None,
+        pose_every_n: int = 0,
+        owner_max_dist: float = 0.25,
+        body_match_dist: float = 0.3,
     ) -> None:
         self._stall_s = stall_s
+        self._pose_every_n = pose_every_n
+        self._owner_max_dist = owner_max_dist
+        self._body_match_dist = body_match_dist
+        self._pose: PoseLandmarker | None = None
+        self._bodies: list[Body] = []
         self._cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
         self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
         self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
@@ -172,6 +213,11 @@ class Tracker:
         self.last_image = None  # newest mirrored BGR frame, for tools/debug_view.py
         self._seq = 0
         self._reader = CameraReader(self._cap)
+        if pose_every_n > 0:
+            try:
+                self._pose = create_pose_landmarker()
+            except Exception:  # noqa: BLE001 (no pose model: run without person lock)
+                self._pose = None
 
     def read(self) -> HandFrame | None:
         got = self._reader.latest(self._seq, self._stall_s)
@@ -196,7 +242,17 @@ class Tracker:
                     score=cat.score,
                 )
             )
-        return HandFrame(t=t, hands=hands)
+        if self._pose is not None:
+            if self._n % self._pose_every_n == 0:
+                self._bodies = self._run_pose(image, ts_ms)
+            hands = assign_owners(hands, self._bodies, self._owner_max_dist)
+        return HandFrame(t=t, hands=hands, bodies=list(self._bodies))
+
+    def _run_pose(self, image: mp.Image, ts_ms: int) -> list[Body]:
+        assert self._pose is not None
+        result = self._pose.detect_for_video(image, ts_ms)
+        new = [body_from_pose(0, [(p.x, p.y) for p in lms[:17]]) for lms in result.pose_landmarks]
+        return match_ids(self._bodies, new, self._body_match_dist)
 
     def _detect(self, image: mp.Image, ts_ms: int):  # noqa: ANN202 (MediaPipe result)
         self._n += 1
@@ -226,3 +282,5 @@ class Tracker:
         self._landmarker.close()
         if self._two is not None:
             self._two.close()
+        if self._pose is not None:
+            self._pose.close()

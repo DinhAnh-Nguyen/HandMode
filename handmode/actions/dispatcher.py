@@ -168,6 +168,9 @@ class Dispatcher:
         for button in list(self._held):
             self.backend.mouse_up(button)
         self._held.clear()
+        release_modifiers = getattr(self.backend, "release_modifiers", None)
+        if release_modifiers is not None:
+            release_modifiers()
 
     def _on_config(self, key: str, value: object) -> None:
         if key == "enabled" and not value:

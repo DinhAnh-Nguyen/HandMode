@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 
+from handmode.core.config import DEFAULTS
 from handmode.core.contracts import Hand
 from handmode.vision.features import fingers_curled
 
@@ -23,7 +24,7 @@ def _d(a: tuple[float, ...], b: tuple[float, ...]) -> float:
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
 
-def thumb_pose(hand: Hand) -> str | None:
+def thumb_pose(hand: Hand, index_curl: float = float(DEFAULTS["thumb_index_curl"])) -> str | None:
     """ "up", "down", "left", "right" or None. Image coords: y grows downward."""
     lm = hand.landmarks
     width = _d(lm[INDEX_MCP], lm[PINKY_MCP]) or 1e-6
@@ -33,6 +34,8 @@ def thumb_pose(hand: Hand) -> str | None:
         return None  # thumb tucked in
     if not all(fingers_curled(hand)):
         return None
+    if _d(lm[INDEX_TIP], lm[0]) >= _d(lm[INDEX_MCP], lm[0]) * index_curl:
+        return None  # index only half closed (a loose pinch): not a thumb pose
     dx = lm[THUMB_TIP][0] - lm[THUMB_MCP][0]
     dy = lm[THUMB_TIP][1] - lm[THUMB_MCP][1]
     if abs(dy) > abs(dx) * AXIS_RATIO:

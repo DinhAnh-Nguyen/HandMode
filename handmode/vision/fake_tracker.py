@@ -11,21 +11,25 @@ import time
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
-from handmode.core.contracts import Hand, HandFrame
+from handmode.core.contracts import Body, Hand, HandFrame
 
 
 def frame_to_dict(frame: HandFrame) -> dict:
-    return {
+    d: dict = {
         "t": round(frame.t, 4),
         "hands": [
             {
                 "landmarks": [[round(c, 5) for c in lm] for lm in hand.landmarks],
                 "handedness": hand.handedness,
                 "score": hand.score,
+                **({"owner": hand.owner} if hand.owner is not None else {}),
             }
             for hand in frame.hands
         ],
     }
+    if frame.bodies:
+        d["bodies"] = [{k: v for k, v in vars(b).items() if v is not None} for b in frame.bodies]
+    return d
 
 
 def frame_from_dict(d: dict) -> HandFrame:
@@ -36,10 +40,20 @@ def frame_from_dict(d: dict) -> HandFrame:
                 landmarks=[(float(x), float(y), float(z)) for x, y, z in h["landmarks"]],
                 handedness=h["handedness"],
                 score=float(h.get("score", 1.0)),
+                owner=h.get("owner"),
             )
             for h in d.get("hands", [])
         ],
+        bodies=[_body_from_dict(b) for b in d.get("bodies", [])],
     )
+
+
+_BODY_POINTS = ("wrist_left", "wrist_right", "shoulder_left", "shoulder_right", "face")
+
+
+def _body_from_dict(b: dict) -> Body:
+    pts = {k: (float(b[k][0]), float(b[k][1])) for k in _BODY_POINTS if b.get(k) is not None}
+    return Body(id=int(b["id"]), **pts)
 
 
 def write_frames(path: str | Path, frames: Iterable[HandFrame]) -> None:
@@ -87,7 +101,9 @@ class FakeTracker:
                     if delay > 0:
                         time.sleep(delay)
                 if self.rebase_time:
-                    frame = HandFrame(t=t0_wall + (frame.t - t0_rec), hands=frame.hands)
+                    frame = HandFrame(
+                        t=t0_wall + (frame.t - t0_rec), hands=frame.hands, bodies=frame.bodies
+                    )
                 yield frame
             if not self.loop:
                 return

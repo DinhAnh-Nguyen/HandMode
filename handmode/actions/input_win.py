@@ -154,7 +154,12 @@ class WinInput:
             self._send(*events)
 
     def ctrl_scroll(self, dy: int) -> None:
-        """Ctrl + wheel (zoom) as one atomic SendInput batch."""
-        self._send(
-            _key(VK_CONTROL, False), _mouse(MOUSEEVENTF_WHEEL, int(dy)), _key(VK_CONTROL, True)
-        )
+        """Ctrl + wheel (zoom). Ctrl is always released, even if the wheel send fails."""
+        try:
+            self._send(_key(VK_CONTROL, False), _mouse(MOUSEEVENTF_WHEEL, int(dy)))
+        finally:
+            self._send(_key(VK_CONTROL, True))
+
+    def release_modifiers(self) -> None:
+        """Safety net: make sure Ctrl is not left held by an injected key-down."""
+        self._send(_key(VK_CONTROL, True))
