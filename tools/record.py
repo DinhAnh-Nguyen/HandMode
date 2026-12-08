@@ -41,6 +41,11 @@ PHASES = (
     Phase("fist_scroll", "Make a fist, move up and down", 6.0),
     Phase("zoom", "Two open hands: apart, then together", 6.0),
     Phase("rock_on", "Rock on (index + pinky up)", 4.0),
+    Phase("punch", "Punch twice, punch and cancel, then a double punch", 12.0),
+    Phase("peace_swipe", "Peace sign: swipe left 2x, then right 2x", 10.0),
+    Phase("thumbs", "Thumbs up then down: right hand, then left hand", 12.0),
+    Phase("nose_scratch", "Scratch your nose a few times", 8.0),
+    Phase("chin_rest", "Rest your chin on your hand, then move it", 8.0),
 )
 
 
@@ -91,7 +96,11 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out)
 
     config.load()
-    tracker = Tracker(camera_index=int(config.get("camera_index", 0)))
+    # bodies too, so face zone and person lock can be replayed from the recording
+    tracker = Tracker(
+        camera_index=int(config.get("camera_index", 0)),
+        pose_every_n=int(config.get("pose_every_n_frames")),
+    )
     view = DebugView()
     try:
         for phase in phases:
