@@ -134,9 +134,10 @@ GESTURES: list[GestureInfo] = [
         motion="swipe",
     ),
     GestureInfo(
-        "Switch tab",
-        "Index and middle finger up, swipe fast left or right",
-        "Next tab (Ctrl+Tab) or previous tab (Ctrl+Shift+Tab)",
+        "Switch tab (browser tabs, not windows)",
+        "Index and middle finger up, swipe left or right",
+        "Next or previous tab inside the current app (Ctrl+Tab / Ctrl+Shift+Tab). "
+        "Does not switch between apps or windows (that is Alt+Tab)",
         2,
         available=True,
         pose="peace",
